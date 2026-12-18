@@ -1,0 +1,296 @@
+.three-scene {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: #0b1226;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #f2f6ff;
+}
+
+.three-scene__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.three-scene canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  touch-action: none;
+}
+
+.three-scene .vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(4, 8, 20, 0.38) 100%);
+}
+
+/* ---------- Yuqori panel ---------- */
+.hud-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  pointer-events: none;
+}
+
+.hud-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hud-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 4.5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  text-shadow:
+    0 0 18px rgba(150, 190, 255, 0.55),
+    0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.hud-counter {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 18, 38, 0.62);
+  border: 1px solid rgba(170, 200, 255, 0.28);
+  backdrop-filter: blur(6px);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.hud-countdown {
+  color: #ffe2a0;
+  border-color: rgba(242, 177, 52, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+.cookie-row {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+  margin-right: 7px;
+}
+
+.cookie-icon {
+  width: 18px;
+  height: 18px;
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.cookie-icon--eaten {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+.hud-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px 9px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 201, 71, 0.65);
+  background: rgba(46, 32, 6, 0.78);
+  backdrop-filter: blur(6px);
+  color: #ffe9a8;
+  font-size: 0.95rem;
+  font-weight: 700;
+  pointer-events: none;
+  animation: finale-pop 0.25s ease-out both;
+  white-space: nowrap;
+}
+
+.hud-prompt__key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #f2b134;
+  color: #2e2006;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #8a6a14;
+}
+
+.hud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-btn {
+  appearance: none;
+  border: 1px solid rgba(170, 200, 255, 0.32);
+  background: rgba(10, 18, 38, 0.62);
+  backdrop-filter: blur(6px);
+  color: #eef4ff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.hud-btn:hover {
+  background: rgba(28, 44, 78, 0.78);
+}
+
+.hud-btn:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Yakuniy banner ---------- */
+.hud-finale {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(2rem, 8vw, 4.2rem);
+  font-weight: 900;
+  color: #ffe9a8;
+  text-shadow:
+    0 0 24px rgba(242, 177, 52, 0.75),
+    0 3px 14px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  animation: finale-pop 0.7s ease-out both;
+  white-space: nowrap;
+}
+
+@keyframes finale-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* ---------- Pastki maslahat ---------- */
+.hud-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: min(92vw, 720px);
+  margin: 0;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(10, 18, 38, 0.66);
+  border: 1px solid rgba(170, 200, 255, 0.25);
+  backdrop-filter: blur(6px);
+  font-size: 0.92rem;
+  font-weight: 550;
+  text-align: center;
+  line-height: 1.45;
+  pointer-events: none;
+  /* Kichik ekranda sig'ishi uchun nowrap YO'Q (V2 P1) */
+  white-space: normal;
+}
+
+/* ---------- Mobil boshqaruv ---------- */
+.touch-controls {
+  position: absolute;
+  inset: auto 0 74px 0;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 18px;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+  .hud-hint {
+    bottom: 12px;
+    font-size: 0.82rem;
+  }
+}
+
+.joystick {
+  pointer-events: auto;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2px solid rgba(190, 210, 250, 0.4);
+  background: rgba(10, 18, 38, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  flex: none;
+}
+
+.joystick__knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(225, 238, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.touch-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid rgba(190, 210, 250, 0.45);
+  background: rgba(10, 18, 38, 0.55);
+  backdrop-filter: blur(4px);
+  color: #eef4ff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-btn:active {
+  background: rgba(52, 80, 140, 0.75);
+}
+
+@media (max-width: 640px) {
+  .hud-top {
+    padding: 12px;
+  }
+  .hud-actions {
+    max-width: 46vw;
+  }
+  .hud-btn {
+    font-size: 0.8rem;
+    padding: 7px 10px;
+  }
+}
