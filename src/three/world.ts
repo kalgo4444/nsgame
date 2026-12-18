@@ -7,13 +7,17 @@ import { createChristmasTree, createMountain, createPineTree, type ChristmasTree
 import { createSleighTeam, type SleighRig } from './builders/sleigh'
 import { createCar } from './builders/car'
 import {
-  createBench, createCarousel, createCookiePlate, createDog, createDogTeam, createEntranceArch, createFence,
-  createFerrisWheel, createGarlandArch, createIceRink, createIceTown, createMailbox, createMarketStall,
-  createReindeerPen, createSignpost, createSkiHill, createSnowball, createSnowman,
-  createSnowmanAccessories, createStopSign, createStreetStringLights, createTrafficLight,
-  type CarouselRig, type DogRig, type DogTeamRig, type FerrisRig,
-  type SkiRig, type SnowballRig, type TrafficLightRig,
-} from './builders/extra'
+  createBench, createEntranceArch, createFence, createGarlandArch, createMailbox, createMarketStall,
+  createSignpost, createStopSign, createStreetStringLights, createTrafficLight,
+  type TrafficLightRig,
+} from './builders/street'
+import { createCookiePlate, createSnowball, createSnowman, createSnowmanAccessories, type SnowballRig } from './builders/snowman'
+import { createCarousel, type CarouselRig } from './builders/carousel'
+import { createFerrisWheel, type FerrisRig } from './builders/ferris'
+import { createSkiHill, type SkiRig } from './builders/ski'
+import { createIceRink, createIceTown } from './builders/ice'
+import { createDog, createDogTeam, type DogRig, type DogTeamRig } from './builders/dog'
+import { createReindeerPen } from './builders/reindeerPen'
 import type { ReindeerRig } from './builders/reindeer'
 import { createAsphaltTexture, createSnowGroundTexture, getTextures, type TextureSet } from './textures'
 import { range, type Rng } from './rng'

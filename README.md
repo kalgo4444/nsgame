@@ -23,6 +23,8 @@ npm test        # pure-logika testlari (seed, to'qnashuv, audio step-xarita)
   oldidagi pechenyeni olib yeydi (HUDda pechenye rasmlari bilan hisoblagich).
   Hammasi yetkazilsa — "Bayram muborak!" va fajerwerk.
 - **Bonus kvest:** 3 ta qor sharini ko'k halqaga itarib keltirib, qor odamni yig'ing.
+  Qor shari yonida **E** ni bosib turib (yoki unga turtib) itarib yuriladi; qo'yib
+  yuborsangiz shar to'xtaydi.
 - **Kengaytirilgan sahna (real ko'chalar setkasi):** Main va North ko'chalarini
   kesib o'tuvchi ko'chalar, trotuarlar, piyodalar o'tish joylari, svetaforlar,
   "to'xtash" belgilari, lyuklar, ko'cha chetida turgan mashinalar, 24 ta uy;

@@ -1,5 +1,8 @@
 import * as THREE from 'three'
-import { box, createContactShadow, mergeStaticGroup, prismGeometry, sphere, std } from '../shared'
+import {
+  box, cachedCylinderGeometry, cachedTorusGeometry, createContactShadow, mergeStaticGroup,
+  prismGeometry, sphere, std,
+} from '../shared'
 import type { TextureSet } from '../textures'
 import type { Rng } from '../rng'
 import { pick, range } from '../rng'
@@ -15,15 +18,15 @@ const ICING = std(0xfff6ea, { roughness: 0.55 })
 
 function candyCane(height: number): THREE.Group {
   const g = new THREE.Group()
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, height, 8), ICING)
+  const stick = new THREE.Mesh(cachedCylinderGeometry(0.045, 0.045, height, 8), ICING)
   stick.position.y = height / 2
   g.add(stick)
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.045, 8, 14, Math.PI), ICING)
+  const hook = new THREE.Mesh(cachedTorusGeometry(0.11, 0.045, 8, 14, Math.PI), ICING)
   hook.position.set(0.11, height, 0)
   g.add(hook)
   const red = std(0xd92b2b, { roughness: 0.4 })
   for (let i = 0; i < 4; i++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.016, 6, 12), red)
+    const ring = new THREE.Mesh(cachedTorusGeometry(0.048, 0.016, 6, 12), red)
     ring.userData.noShadow = true
     ring.rotation.x = Math.PI / 2
     ring.position.y = 0.18 + i * (height * 0.22)
@@ -61,7 +64,7 @@ export function createGingerbreadHouse(
   // Glazur ustunlar (burchaklarda)
   for (const x of [-w / 2, w / 2]) {
     for (const z of [-d / 2, d / 2]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, h, 8), ICING)
+      const col = new THREE.Mesh(cachedCylinderGeometry(0.09, 0.09, h, 8), ICING)
       col.position.set(x, h / 2, z)
       group.add(col)
     }
@@ -85,7 +88,7 @@ export function createGingerbreadHouse(
   const knob = sphere(0.05, std(0xd9a83c, { metalness: 0.8, roughness: 0.3 }), doorX + 0.24, 0.72, frontZ + 0.12, 10, 8)
   knob.userData.noShadow = true
   group.add(knob)
-  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.055, 8, 18), std(0x2c6b3e, { roughness: 0.9 }))
+  const wreath = new THREE.Mesh(cachedTorusGeometry(0.17, 0.055, 8, 18), std(0x2c6b3e, { roughness: 0.9 }))
   wreath.position.set(doorX, 1.05, frontZ + 0.12)
   group.add(wreath)
   for (let i = 0; i < 7; i++) {

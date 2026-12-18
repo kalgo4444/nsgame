@@ -1,5 +1,8 @@
 import * as THREE from 'three'
-import { box, createContactShadow, sphere, std } from '../shared'
+import {
+  box, cachedCapsuleGeometry, cachedConeGeometry, cachedCylinderGeometry, cachedLatheGeometry,
+  cachedTorusGeometry, createContactShadow, sphere, std,
+} from '../shared'
 import { createGift } from './gift'
 import type { TextureSet } from '../textures'
 
@@ -33,10 +36,10 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
 
   // ----- Oyoqlar (teri) + qora etiklar -----
   for (const s of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.3, 4, 10), skin)
+    const leg = new THREE.Mesh(cachedCapsuleGeometry(0.07, 0.3, 4, 10), skin)
     leg.position.set(s * 0.11, 0.42, 0)
     body.add(leg)
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.3, 12), black)
+    const shaft = new THREE.Mesh(cachedCylinderGeometry(0.085, 0.1, 0.3, 12), black)
     shaft.position.set(s * 0.11, 0.2, 0.01)
     body.add(shaft)
     body.add(box(0.13, 0.07, 0.26, black, s * 0.11, 0.04, 0.07))
@@ -51,7 +54,7 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
     new THREE.Vector2(0.27, 1.02),
     new THREE.Vector2(0.215, 1.08),
   ]
-  const skirt = new THREE.Mesh(new THREE.LatheGeometry(skirtPts, 48), dressRed)
+  const skirt = new THREE.Mesh(cachedLatheGeometry(skirtPts, 48), dressRed)
   const skirtPos = skirt.geometry.attributes.position as THREE.BufferAttribute
   for (let i = 0; i < skirtPos.count; i++) {
     const x = skirtPos.getX(i)
@@ -73,17 +76,17 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
     new THREE.Vector2(0.24, 1.02),
   ]
   const petticoat = new THREE.Mesh(
-    new THREE.LatheGeometry(petticoatPts, 26),
+    cachedLatheGeometry(petticoatPts, 26),
     std(0xf8f4ec, { roughness: 0.95, side: THREE.DoubleSide }),
   )
   body.add(petticoat)
-  const hemTrim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.035, 8, 28), furWhite)
+  const hemTrim = new THREE.Mesh(cachedTorusGeometry(0.5, 0.035, 8, 28), furWhite)
   hemTrim.rotation.x = Math.PI / 2
   hemTrim.position.y = 0.71
   body.add(hemTrim)
 
   // ----- Tor qora kamar + kichkina oltin to'qa -----
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.228, 0.238, 0.08, 22, 1, true), black)
+  const belt = new THREE.Mesh(cachedCylinderGeometry(0.228, 0.238, 0.08, 22, 1, true), black)
   belt.position.y = 1.1
   body.add(belt)
   body.add(box(0.09, 0.055, 0.03, gold, 0, 1.1, 0.238))
@@ -97,11 +100,11 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
     new THREE.Vector2(0.175, 1.56),
     new THREE.Vector2(0.1, 1.6),
   ]
-  const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 22), dressRed)
+  const torso = new THREE.Mesh(cachedLatheGeometry(torsoPts, 22), dressRed)
   body.add(torso)
 
   // Oq mo'yna yoqa: bo'yin halqasi + ko'krakka tushuvchi V trim
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.055, 8, 20), furWhite)
+  const collar = new THREE.Mesh(cachedTorusGeometry(0.135, 0.055, 8, 20), furWhite)
   collar.rotation.x = Math.PI / 2 - 0.25
   collar.position.set(0, 1.58, 0)
   body.add(collar)
@@ -113,7 +116,7 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
   }
 
   // Bo'yin
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.13, 10), skin)
+  const neck = new THREE.Mesh(cachedCylinderGeometry(0.065, 0.07, 0.13, 10), skin)
   neck.position.y = 1.64
   body.add(neck)
 
@@ -121,7 +124,7 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
   const makeArm = (side: 1 | -1): THREE.Group => {
     const pivot = new THREE.Group()
     pivot.position.set(side * 0.26, 1.5, 0)
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.34, 4, 10), dressRed)
+    const arm = new THREE.Mesh(cachedCapsuleGeometry(0.062, 0.34, 4, 10), dressRed)
     arm.position.y = -0.25
     pivot.add(arm)
     pivot.add(sphere(0.085, dressRed, 0, -0.02, 0, 10, 8))
@@ -191,7 +194,7 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
   head.add(nose)
   // Tabassum: yoy shaklidagi og'iz
   const smile = new THREE.Mesh(
-    new THREE.TorusGeometry(0.052, 0.012, 8, 20, Math.PI),
+    cachedTorusGeometry(0.052, 0.012, 8, 20, Math.PI),
     std(0xc23a52, { roughness: 0.5 }),
   )
   smile.position.set(0, -0.072, 0.188)
@@ -204,7 +207,7 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
   hairBack.scale.set(1, 1.3, 0.95)
   head.add(hairBack)
   for (const s of [-1, 1]) {
-    const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.26, 4, 10), hairMat)
+    const lock = new THREE.Mesh(cachedCapsuleGeometry(0.075, 0.26, 4, 10), hairMat)
     lock.position.set(s * 0.2, -0.18, 0.05)
     lock.rotation.z = s * -0.1
     head.add(lock)
@@ -228,11 +231,11 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
   hat.position.set(0, 0.16, 0.01)
   hat.rotation.z = 0.18
   head.add(hat)
-  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.07, 10, 22), furWhite)
+  const brim = new THREE.Mesh(cachedTorusGeometry(0.215, 0.07, 10, 22), furWhite)
   brim.rotation.x = Math.PI / 2
   hat.add(brim)
   const hatMat = std(0xb51f24, { roughness: 0.7, bumpMap: tex.noiseBump, bumpScale: 0.15 })
-  const hatBase = new THREE.Mesh(new THREE.ConeGeometry(0.215, 0.34, 18), hatMat)
+  const hatBase = new THREE.Mesh(cachedConeGeometry(0.215, 0.34, 18), hatMat)
   hatBase.position.set(-0.05, 0.18, -0.03)
   hatBase.rotation.z = 0.55
   hat.add(hatBase)
@@ -240,7 +243,7 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
   const hatTip = new THREE.Group()
   hatTip.position.set(-0.16, 0.32, -0.05)
   hat.add(hatTip)
-  const tipCone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 14), hatMat)
+  const tipCone = new THREE.Mesh(cachedConeGeometry(0.13, 0.42, 14), hatMat)
   tipCone.position.set(-0.1, -0.14, -0.02)
   tipCone.rotation.z = 2.35
   hatTip.add(tipCone)

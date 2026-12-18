@@ -4,7 +4,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { createSkyDome, createMoon } from '../three/builders/sky'
 import { createCar } from '../three/builders/car'
 import { createCharacter, type CharacterRig } from '../three/builders/character'
-import { createCookieProp, createElf, createTrain, updateGarlandGlow } from '../three/builders/extra'
+import { createCookieProp, type SnowballRig } from '../three/builders/snowman'
+import { createElf } from '../three/builders/elf'
+import { createTrain } from '../three/builders/train'
+import { updateGarlandGlow } from '../three/materials'
 import { buildWorld, CAROUSEL_POS, CROSS_XS, NORTH_ROAD_Z, RINK_POS, RINK_RADIUS, ROAD_Z, SLEIGH_POS, SNOWMAN_SITE, TREE_POS } from '../three/world'
 import {
   createBreathPuffs, createFootprints, createShootingStars,
@@ -120,6 +123,7 @@ export default function ThreeScene() {
   const [snowBuilt, setSnowBuilt] = useState(0)
   const [cookiesEaten, setCookiesEaten] = useState(0)
   const [placePrompt, setPlacePrompt] = useState(false)
+  const [snowPrompt, setSnowPrompt] = useState<'grab' | 'release' | null>(null)
   const [snowHits, setSnowHits] = useState(0)
   const [countdownText, setCountdownText] = useState(() => formatCountdown(Date.now()))
   const [newYearCelebrating, setNewYearCelebrating] = useState(false)
@@ -419,6 +423,8 @@ export default function ThreeScene() {
     let cookiesEatenCount = 0
     // Eshik oldida sovg'a qo'yish + pechenye yeyish holati
     let placeDoorIdx = -1
+    // E ni bosib turib itarilayotgan qor shari
+    let pushedBall: SnowballRig | null = null
     let eating = false
     let eatTimer = 0
     let eatDoorIdx = -1
@@ -472,6 +478,7 @@ export default function ThreeScene() {
     ] as const
 
     let lastHud = ''
+    let lastSnowPrompt: 'grab' | 'release' | null = null
     let lastDeliveredShown = -1
     let lastSnowShown = -1
     let lastCookiesShown = -1
@@ -491,7 +498,7 @@ export default function ThreeScene() {
         else if (eating) text = `${prefix}Pechenye yeyilmoqda...`
         else if (elapsed < heroHitUntil) text = `${prefix}Elflar sizga qor otti!`
         else if (cameraMode === 'first') text = `${prefix}1-shaxs: sichqoncha — qarash · WASD — harakat · Space — sakrash · T — 3-shaxs`
-        else if (!selected) text = 'Personajni tanlash uchun uni bosing yoki WASD bosing · Sovg\'alar janubi-sharq chetroqdagi chanada · Bonus: qor sharlarini itaring'
+        else if (!selected) text = 'Personajni tanlash uchun uni bosing yoki WASD bosing · Sovg\'alar janubi-sharq chetroqdagi chanada · Bonus: qor shari yonida E ni bosib turib itaring'
         else text = `${prefix}WASD — yurish · Shift — yugurish · Space — sakrash · T — kamera`
       }
       if (text !== lastHud) {
@@ -603,6 +610,41 @@ export default function ThreeScene() {
       refreshHud()
     }
 
+    // Qor shari kvesti: E ni bosib turib sharni oldinda itarib yurish
+    const SNOW_PUSH_REACH = 1.15
+
+    const nearestPushableBall = (): SnowballRig | null => {
+      if (carrying || eating) return null
+      const hp = hero.group.position
+      let best: SnowballRig | null = null
+      let bestD = Infinity
+      for (const ball of world.snowBalls) {
+        if (ball.done) continue
+        const d = Math.hypot(hp.x - ball.group.position.x, hp.z - ball.group.position.z)
+        if (d < ball.r + SNOW_PUSH_REACH && d < bestD) {
+          best = ball
+          bestD = d
+        }
+      }
+      return best
+    }
+
+    const releaseSnowPush = () => {
+      if (!pushedBall) return
+      pushedBall = null
+      setSnowPrompt(null)
+    }
+
+    const startSnowPush = (): boolean => {
+      if (pushedBall) return true
+      const ball = nearestPushableBall()
+      if (!ball) return false
+      pushedBall = ball
+      selected = true
+      setSnowPrompt('release')
+      return true
+    }
+
     // Qor otish (F): eng yaqin elfaqqa, bo'lmasa oldinga
     const throwPlayerSnowball = () => {
       if (eating || elapsed - lastThrowAt < 0.5) return
@@ -691,6 +733,7 @@ export default function ThreeScene() {
       }
       if (e.code === 'KeyT') toggleMode()
       if (e.code === 'KeyE') {
+        if (startSnowPush()) return
         if (placeDoorIdx >= 0) placeGiftAtDoor()
         else dropGift()
       }
@@ -698,10 +741,17 @@ export default function ThreeScene() {
     }
     const onKeyUp = (e: KeyboardEvent) => {
       keys.delete(e.code)
+      if (e.code === 'KeyE') releaseSnowPush()
     }
-    const onBlur = () => keys.clear()
+    const onBlur = () => {
+      keys.clear()
+      releaseSnowPush()
+    }
     const onVisibility = () => {
-      if (document.hidden) keys.clear()
+      if (document.hidden) {
+        keys.clear()
+        releaseSnowPush()
+      }
     }
     window.addEventListener('keydown', onKeyDown, { signal })
     window.addEventListener('keyup', onKeyUp, { signal })
@@ -1138,35 +1188,62 @@ export default function ThreeScene() {
         }
       }
 
-      // ---------- Qor odam kvesti: sharlarni build halqasiga itarish ----------
-      for (const ball of world.snowBalls) {
-        if (ball.done) continue
+      // ---------- Qor odam kvesti: E ni bosib turib sharni itarish ----------
+      if (pushedBall && (pushedBall.done || carrying || eating)) releaseSnowPush()
+      if (pushedBall) {
+        const ball = pushedBall
         const bp = ball.group.position
-        const dx = bp.x - heroPos.x
-        const dz = bp.z - heroPos.z
-        const dist = Math.hypot(dx, dz)
-        const minDist = ball.r + 0.45
-        if (dist < minDist && dist > 1e-4) {
-          const nx = dx / dist
-          const nz = dz / dist
-          const oldX = bp.x
-          const oldZ = bp.z
-          bp.x = THREE.MathUtils.clamp(heroPos.x + nx * minDist, PLAY_BOUNDS.minX + ball.r, PLAY_BOUNDS.maxX - ball.r)
-          bp.z = THREE.MathUtils.clamp(heroPos.z + nz * minDist, PLAY_BOUNDS.minZ + ball.r, PLAY_BOUNDS.maxZ - ball.r)
-          const moved = Math.hypot(bp.x - oldX, bp.z - oldZ)
-          if (moved > 1e-5) {
-            rollAxis.set(nz, 0, -nx).normalize()
-            ball.rolling.rotateOnWorldAxis(rollAxis, moved / ball.r)
+        const oldX = bp.x
+        const oldZ = bp.z
+        const hold = ball.r + 0.62
+        const targetX = THREE.MathUtils.clamp(
+          heroPos.x + Math.sin(heroYaw) * hold, PLAY_BOUNDS.minX + ball.r, PLAY_BOUNDS.maxX - ball.r,
+        )
+        const targetZ = THREE.MathUtils.clamp(
+          heroPos.z + Math.cos(heroYaw) * hold, PLAY_BOUNDS.minZ + ball.r, PLAY_BOUNDS.maxZ - ball.r,
+        )
+        const k = 1 - Math.exp(-dt * 14)
+        bp.x += (targetX - bp.x) * k
+        bp.z += (targetZ - bp.z) * k
+        const mx = bp.x - oldX
+        const mz = bp.z - oldZ
+        const moved = Math.hypot(mx, mz)
+        if (moved > 1e-5) {
+          rollAxis.set(mz, 0, -mx).normalize()
+          ball.rolling.rotateOnWorldAxis(rollAxis, moved / ball.r)
+        }
+      } else {
+        // E bosilmaganda: yengil turtki (mobil qurilmalarda ham ishlaydi)
+        for (const ball of world.snowBalls) {
+          if (ball.done) continue
+          const bp = ball.group.position
+          const dx = bp.x - heroPos.x
+          const dz = bp.z - heroPos.z
+          const dist = Math.hypot(dx, dz)
+          const minDist = ball.r + 0.45
+          if (dist < minDist && dist > 1e-4) {
+            const nx = dx / dist
+            const nz = dz / dist
+            const oldX = bp.x
+            const oldZ = bp.z
+            bp.x = THREE.MathUtils.clamp(heroPos.x + nx * minDist, PLAY_BOUNDS.minX + ball.r, PLAY_BOUNDS.maxX - ball.r)
+            bp.z = THREE.MathUtils.clamp(heroPos.z + nz * minDist, PLAY_BOUNDS.minZ + ball.r, PLAY_BOUNDS.maxZ - ball.r)
+            const moved = Math.hypot(bp.x - oldX, bp.z - oldZ)
+            if (moved > 1e-5) {
+              rollAxis.set(nz, 0, -nx).normalize()
+              ball.rolling.rotateOnWorldAxis(rollAxis, moved / ball.r)
+            }
           }
         }
       }
-      const activeBall = world.snowBalls.find((b) => !b.done)
-      if (activeBall
-        && Math.hypot(activeBall.group.position.x - SNOWMAN_SITE.x, activeBall.group.position.z - SNOWMAN_SITE.z) < 0.8) {
-        activeBall.done = true
-        activeBall.group.position.set(activeBall.target.x, activeBall.target.y, activeBall.target.z)
-        activeBall.rolling.rotation.set(0, 0, 0)
-        if (activeBall.target.y > 0) activeBall.shadow.visible = false
+      const dockedBall = world.snowBalls.find((b) => !b.done
+        && Math.hypot(b.group.position.x - SNOWMAN_SITE.x, b.group.position.z - SNOWMAN_SITE.z) < 0.8)
+      if (dockedBall) {
+        if (pushedBall === dockedBall) releaseSnowPush()
+        dockedBall.done = true
+        dockedBall.group.position.set(dockedBall.target.x, dockedBall.target.y, dockedBall.target.z)
+        dockedBall.rolling.rotation.set(0, 0, 0)
+        if (dockedBall.target.y > 0) dockedBall.shadow.visible = false
         snowCount++
         fireworks.burst(
           tmpGift.set(SNOWMAN_SITE.x, 1.8, SNOWMAN_SITE.z),
@@ -1177,6 +1254,13 @@ export default function ThreeScene() {
           world.colliders.push({ x: SNOWMAN_SITE.x, z: SNOWMAN_SITE.z, r: 0.75 })
         }
         refreshHud()
+      }
+      {
+        const next = pushedBall ? 'release' : nearestPushableBall() ? 'grab' : null
+        if (next !== lastSnowPrompt) {
+          lastSnowPrompt = next
+          setSnowPrompt(next)
+        }
       }
 
       // ---------- Mashina (xavfsizlik bilan) ----------
@@ -1741,6 +1825,12 @@ export default function ThreeScene() {
         <div className="hud-prompt" role="status">
           <span className="hud-prompt__key">E</span>
           Sovg'ani qo'yish
+        </div>
+      )}
+      {snowPrompt && (
+        <div className="hud-prompt" role="status">
+          <span className="hud-prompt__key">E</span>
+          {snowPrompt === 'grab' ? 'Qor sharini itarish — E ni bosib turing' : 'Qor sharini qo\'yib yuborish — E'}
         </div>
       )}
 

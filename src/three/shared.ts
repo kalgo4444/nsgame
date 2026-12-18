@@ -72,6 +72,14 @@ export function cachedCapsuleGeometry(radius: number, length: number, capSegment
   return cachedGeometry(`capsule|${radius}|${length}|${capSegments}|${radialSegments}`, () => new THREE.CapsuleGeometry(radius, length, capSegments, radialSegments))
 }
 
+export function cachedSphereGeometry(radius: number, widthSegments = 20, heightSegments = 14): THREE.SphereGeometry {
+  return cachedGeometry(`sphere|${radius}|${widthSegments}|${heightSegments}`, () => new THREE.SphereGeometry(radius, widthSegments, heightSegments))
+}
+
+export function cachedBoxGeometry(width: number, height: number, depth: number): THREE.BoxGeometry {
+  return cachedGeometry(`box|${width}|${height}|${depth}`, () => new THREE.BoxGeometry(width, height, depth))
+}
+
 export function cachedCylinderGeometry(
   radiusTop: number, radiusBottom: number, height: number,
   radialSegments = 32, heightSegments = 1, openEnded = false, thetaStart = 0, thetaLength = Math.PI * 2,
@@ -141,7 +149,7 @@ export function box(
   mat: THREE.Material,
   x = 0, y = 0, z = 0,
 ): THREE.Mesh {
-  const mesh = new THREE.Mesh(cachedGeometry(`box|${w}|${h}|${d}`, () => new THREE.BoxGeometry(w, h, d)), mat)
+  const mesh = new THREE.Mesh(cachedBoxGeometry(w, h, d), mat)
   mesh.position.set(x, y, z)
   return mesh
 }
@@ -152,10 +160,7 @@ export function sphere(
   x = 0, y = 0, z = 0,
   widthSegs = 20, heightSegs = 14,
 ): THREE.Mesh {
-  const mesh = new THREE.Mesh(
-    cachedGeometry(`sphere|${r}|${widthSegs}|${heightSegs}`, () => new THREE.SphereGeometry(r, widthSegs, heightSegs)),
-    mat,
-  )
+  const mesh = new THREE.Mesh(cachedSphereGeometry(r, widthSegs, heightSegs), mat)
   mesh.position.set(x, y, z)
   return mesh
 }

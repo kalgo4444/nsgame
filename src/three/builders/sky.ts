@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { cachedSphereGeometry } from '../shared'
 import type { TextureSet } from '../textures'
 
 const SKY_VERT = /* glsl */ `
@@ -123,7 +124,7 @@ export function createSkyDome(radius: number, moonDir: THREE.Vector3): SkyRig {
     depthWrite: false,
     fog: false,
   })
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 12), material)
+  const dome = new THREE.Mesh(cachedSphereGeometry(radius, 20, 12), material)
   dome.matrixAutoUpdate = false
   dome.updateMatrix()
   dome.userData.noShadow = true
@@ -136,7 +137,7 @@ export function createMoon(moonDir: THREE.Vector3, tex: TextureSet): THREE.Group
   const group = new THREE.Group()
   const dir = moonDir.clone().normalize()
   const mat = new THREE.MeshBasicMaterial({ map: tex.moon, fog: false })
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(3.4, 32, 24), mat)
+  const moon = new THREE.Mesh(cachedSphereGeometry(3.4, 32, 24), mat)
   moon.position.copy(dir).multiplyScalar(74)
   moon.userData.noShadow = true
   group.add(moon)

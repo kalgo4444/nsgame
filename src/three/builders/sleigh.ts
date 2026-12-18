@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { box, sphere, std, tubeBetween } from '../shared'
+import { box, cachedTorusGeometry, sphere, std, tubeBetween } from '../shared'
 import { createGift } from './gift'
 import { createReindeer, type ReindeerRig } from './reindeer'
 import type { TextureSet } from '../textures'
@@ -49,7 +49,7 @@ export function createSleighTeam(tex: TextureSet): SleighRig {
   // Runnerlar (chap/o'ng) + oldingi burilish
   for (const z of [-0.48, 0.48]) {
     tilt.add(box(3.3, 0.09, 0.09, darkWood, 0, 0.18, z))
-    const curl = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 16, Math.PI * 0.8), darkWood)
+    const curl = new THREE.Mesh(cachedTorusGeometry(0.3, 0.045, 8, 16, Math.PI * 0.8), darkWood)
     curl.position.set(1.68, 0.38, z)
     curl.rotation.z = -0.5
     tilt.add(curl)

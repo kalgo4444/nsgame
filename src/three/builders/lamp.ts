@@ -1,5 +1,8 @@
 import * as THREE from 'three'
-import { box, createContactShadow, createLightCone, mergeStaticGroup, sphere, std } from '../shared'
+import {
+  box, cachedCircleGeometry, cachedConeGeometry, cachedCylinderGeometry,
+  createContactShadow, createLightCone, mergeStaticGroup, sphere, std,
+} from '../shared'
 import type { TextureSet } from '../textures'
 
 const POLE = std(0x232830, { roughness: 0.6, metalness: 0.55 })
@@ -7,11 +10,11 @@ const POLE = std(0x232830, { roughness: 0.6, metalness: 0.55 })
 export function createStreetLamp(tex: TextureSet): THREE.Group {
   const group = new THREE.Group()
 
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.5, 12), POLE)
+  const base = new THREE.Mesh(cachedCylinderGeometry(0.16, 0.22, 0.5, 12), POLE)
   base.position.y = 0.25
   group.add(base)
 
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 3.1, 10), POLE)
+  const pole = new THREE.Mesh(cachedCylinderGeometry(0.055, 0.075, 3.1, 10), POLE)
   pole.position.y = 1.95
   group.add(pole)
 
@@ -27,7 +30,7 @@ export function createStreetLamp(tex: TextureSet): THREE.Group {
     post.userData.noShadow = true
     group.add(post)
   }
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.24, 4), POLE)
+  const cap = new THREE.Mesh(cachedConeGeometry(0.34, 0.24, 4), POLE)
   cap.rotation.y = Math.PI / 4
   cap.position.y = 3.38
   group.add(cap)
@@ -35,7 +38,7 @@ export function createStreetLamp(tex: TextureSet): THREE.Group {
   tip.userData.noShadow = true
   group.add(tip)
   // Qor qalpoqchasi
-  const snowCap = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.18, 4), std(0xf4f8ff, { roughness: 0.95 }))
+  const snowCap = new THREE.Mesh(cachedConeGeometry(0.3, 0.18, 4), std(0xf4f8ff, { roughness: 0.95 }))
   snowCap.rotation.y = Math.PI / 4
   snowCap.position.y = 3.44
   group.add(snowCap)
@@ -64,7 +67,7 @@ export function createStreetLamp(tex: TextureSet): THREE.Group {
     map: tex.snowSprite, color: 0xffbe78, transparent: true, opacity: 0.3,
     depthWrite: false, blending: THREE.AdditiveBlending,
   })
-  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.7, 24), poolMat)
+  const pool = new THREE.Mesh(cachedCircleGeometry(1.7, 24), poolMat)
   pool.rotation.x = -Math.PI / 2
   pool.position.y = 0.085
   pool.renderOrder = 3

@@ -1,5 +1,8 @@
 import * as THREE from 'three'
-import { createContactShadow, foliageColor, mergeStaticGroup, roughenGeometry, sphere, std } from '../shared'
+import {
+  cachedCylinderGeometry, cachedOctahedronGeometry, cachedSphereGeometry, cachedTorusGeometry,
+  createContactShadow, foliageColor, mergeStaticGroup, roughenGeometry, sphere, std,
+} from '../shared'
 import type { TextureSet } from '../textures'
 import { pick, range, type Rng } from '../rng'
 
@@ -20,7 +23,7 @@ function coneLayer(radius: number, height: number, snow: number, tex: TextureSet
 export function createPineTree(scale: number, tex: TextureSet, rng: Rng): THREE.Group {
   const group = new THREE.Group()
   const trunkMat = std(0x6b4a33, { map: tex.bark, roughness: 0.95 })
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 1.1, 8), trunkMat)
+  const trunk = new THREE.Mesh(cachedCylinderGeometry(0.13, 0.19, 1.1, 8), trunkMat)
   trunk.position.y = 0.55
   group.add(trunk)
 
@@ -62,15 +65,15 @@ const ORNAMENT_COLORS = [0xd92b2b, 0xf2b134, 0x3f8fe2, 0xc0c8d8, 0xe260b0] as co
 export function createChristmasTree(tex: TextureSet, rng: Rng): ChristmasTreeRig {
   const group = new THREE.Group()
 
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.35, 14), std(0x3a2c1c, { roughness: 0.8 }))
+  const stand = new THREE.Mesh(cachedCylinderGeometry(0.55, 0.75, 0.35, 14), std(0x3a2c1c, { roughness: 0.8 }))
   stand.position.y = 0.18
   group.add(stand)
-  const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.045, 8, 24), std(0xd9a83c, { metalness: 0.85, roughness: 0.3 }))
+  const goldTrim = new THREE.Mesh(cachedTorusGeometry(0.6, 0.045, 8, 24), std(0xd9a83c, { metalness: 0.85, roughness: 0.3 }))
   goldTrim.rotation.x = Math.PI / 2
   goldTrim.position.y = 0.36
   group.add(goldTrim)
 
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.9, 8), std(0x6b4a33, { map: tex.bark, roughness: 0.95 }))
+  const trunk = new THREE.Mesh(cachedCylinderGeometry(0.14, 0.2, 0.9, 8), std(0x6b4a33, { map: tex.bark, roughness: 0.95 }))
   trunk.position.y = 0.7
   group.add(trunk)
 
@@ -91,7 +94,7 @@ export function createChristmasTree(tex: TextureSet, rng: Rng): ChristmasTreeRig
     std(0x7a1010, { emissive: 0xe02323, emissiveIntensity: 2, roughness: 0.3 }),
     std(0x7a5c10, { emissive: 0xf2b134, emissiveIntensity: 2, roughness: 0.3 }),
   ]
-  const bulbGeom = new THREE.SphereGeometry(0.065, 8, 6)
+  const bulbGeom = cachedSphereGeometry(0.065, 8, 6)
   const perColor: THREE.Matrix4[][] = [[], []]
   const dummy = new THREE.Object3D()
   const totalBulbs = 110
@@ -113,7 +116,7 @@ export function createChristmasTree(tex: TextureSet, rng: Rng): ChristmasTreeRig
   })
 
   // O'yinchoqlar — bitta InstancedMesh + instance ranglari
-  const ornamentGeom = new THREE.SphereGeometry(0.095, 12, 10)
+  const ornamentGeom = cachedSphereGeometry(0.095, 12, 10)
   const ornamentMat = std(0xffffff, { roughness: 0.22, metalness: 0.35 })
   const ornaments = new THREE.InstancedMesh(ornamentGeom, ornamentMat, 70)
   const color = new THREE.Color()
@@ -139,7 +142,7 @@ export function createChristmasTree(tex: TextureSet, rng: Rng): ChristmasTreeRig
   // Yulduz
   const star = new THREE.Group()
   const starMat = std(0xf2b134, { emissive: 0xffc33e, emissiveIntensity: 2.4, metalness: 0.6, roughness: 0.25 })
-  const starMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.34), starMat)
+  const starMesh = new THREE.Mesh(cachedOctahedronGeometry(0.34), starMat)
   starMesh.scale.set(1, 1.45, 0.45)
   star.add(starMesh)
   const starLight = new THREE.PointLight(0xffd27a, 26, 13, 1.7)

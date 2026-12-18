@@ -1,5 +1,8 @@
 import * as THREE from 'three'
-import { box, sphere, std } from '../shared'
+import {
+  box, cachedCapsuleGeometry, cachedCircleGeometry, cachedConeGeometry, cachedRingGeometry,
+  cachedTorusGeometry, sphere, std,
+} from '../shared'
 import type { TextureSet } from '../textures'
 
 export interface CharacterRig {
@@ -32,15 +35,15 @@ export function createCharacter(tex: TextureSet): CharacterRig {
   const gold = std(0xd9a83c, { metalness: 0.8, roughness: 0.3 })
 
   // Torso — kapsula
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.42, 6, 14), red)
+  const torso = new THREE.Mesh(cachedCapsuleGeometry(0.31, 0.42, 6, 14), red)
   torso.position.y = 1.12
   body.add(torso)
   // Pastki trim + kamar
-  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 20), white)
+  const trim = new THREE.Mesh(cachedTorusGeometry(0.3, 0.06, 8, 20), white)
   trim.rotation.x = Math.PI / 2
   trim.position.y = 0.82
   body.add(trim)
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.055, 8, 20), black)
+  const belt = new THREE.Mesh(cachedTorusGeometry(0.325, 0.055, 8, 20), black)
   belt.rotation.x = Math.PI / 2
   belt.position.y = 1.02
   body.add(belt)
@@ -52,7 +55,7 @@ export function createCharacter(tex: TextureSet): CharacterRig {
 
   // Sharf
   const scarfMat = std(0x2c6b3e, { roughness: 0.85 })
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.075, 8, 18), scarfMat)
+  const scarf = new THREE.Mesh(cachedTorusGeometry(0.21, 0.075, 8, 18), scarfMat)
   scarf.rotation.x = Math.PI / 2
   scarf.position.y = 1.44
   body.add(scarf)
@@ -65,7 +68,7 @@ export function createCharacter(tex: TextureSet): CharacterRig {
   const makeArm = (side: 1 | -1): THREE.Group => {
     const pivot = new THREE.Group()
     pivot.position.set(side * 0.4, 1.34, 0)
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.34, 4, 10), red)
+    const arm = new THREE.Mesh(cachedCapsuleGeometry(0.1, 0.34, 4, 10), red)
     arm.position.y = -0.26
     pivot.add(arm)
     pivot.add(box(0.2, 0.12, 0.2, white, 0, -0.5, 0))
@@ -80,7 +83,7 @@ export function createCharacter(tex: TextureSet): CharacterRig {
   const makeLeg = (side: 1 | -1): THREE.Group => {
     const pivot = new THREE.Group()
     pivot.position.set(side * 0.16, 0.84, 0)
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.44, 4, 10), redDark)
+    const leg = new THREE.Mesh(cachedCapsuleGeometry(0.115, 0.44, 4, 10), redDark)
     leg.position.y = -0.32
     pivot.add(leg)
     pivot.add(box(0.2, 0.13, 0.3, black, 0, -0.68, 0.05))
@@ -110,11 +113,11 @@ export function createCharacter(tex: TextureSet): CharacterRig {
   beard.scale.set(1, 1.25, 0.8)
   head.add(beard)
   // Shapka
-  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 8, 18), white)
+  const brim = new THREE.Mesh(cachedTorusGeometry(0.24, 0.07, 8, 18), white)
   brim.rotation.x = Math.PI / 2
   brim.position.y = 0.16
   head.add(brim)
-  const capCone = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.52, 14), red)
+  const capCone = new THREE.Mesh(cachedConeGeometry(0.25, 0.52, 14), red)
   capCone.position.set(0.06, 0.42, -0.02)
   capCone.rotation.z = -0.35
   head.add(capCone)
@@ -124,7 +127,7 @@ export function createCharacter(tex: TextureSet): CharacterRig {
   const ringMat = new THREE.MeshBasicMaterial({
     color: 0xf2c14e, transparent: true, opacity: 0.9, depthWrite: false,
   })
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.58, 36), ringMat)
+  const ring = new THREE.Mesh(cachedRingGeometry(0.44, 0.58, 36), ringMat)
   ring.rotation.x = -Math.PI / 2
   ring.position.y = 0.03
   ring.renderOrder = 3
@@ -136,7 +139,7 @@ export function createCharacter(tex: TextureSet): CharacterRig {
   const blobMat = new THREE.MeshBasicMaterial({
     map: tex.contactShadow, transparent: true, opacity: 0.4, depthWrite: false,
   })
-  const blobShadow = new THREE.Mesh(new THREE.CircleGeometry(0.52, 24), blobMat)
+  const blobShadow = new THREE.Mesh(cachedCircleGeometry(0.52, 24), blobMat)
   blobShadow.rotation.x = -Math.PI / 2
   blobShadow.position.y = 0.025
   blobShadow.renderOrder = 2

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { box, std } from '../shared'
+import { box, cachedSphereGeometry, cachedTorusGeometry, std } from '../shared'
 import type { TextureSet } from '../textures'
 
 /** Sovg'a: quti + qopqoq, ikki yo'nalishda lenta, 2 halqali kamalak (bow). */
@@ -22,12 +22,12 @@ export function createGift(color: number, ribbon: number, size: number, tex: Tex
 
   // Bow: ikki torus halqa
   for (const s of [-1, 1]) {
-    const loop = new THREE.Mesh(new THREE.TorusGeometry(size * 0.2, size * 0.07, 8, 18), ribbonMat)
+    const loop = new THREE.Mesh(cachedTorusGeometry(size * 0.2, size * 0.07, 8, 18), ribbonMat)
     loop.position.set(s * size * 0.18, size * 1.12, 0)
     loop.rotation.set(Math.PI / 5, 0, s * 0.7)
     group.add(loop)
   }
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(size * 0.11, 12, 10), ribbonMat)
+  const knot = new THREE.Mesh(cachedSphereGeometry(size * 0.11, 12, 10), ribbonMat)
   knot.position.y = size * 1.04
   group.add(knot)
 

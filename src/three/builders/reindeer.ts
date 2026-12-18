@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { box, sphere, std, tubeBetween } from '../shared'
+import { box, cachedCapsuleGeometry, cachedTorusGeometry, sphere, std, tubeBetween } from '../shared'
 import type { TextureSet } from '../textures'
 
 export interface ReindeerRig {
@@ -18,7 +18,7 @@ export function createReindeer(glowingNose: boolean, tex: TextureSet): ReindeerR
   const furLight = std(0xb08a5f, { roughness: 0.95 })
 
   // Tana (kapsula, X o'qi bo'ylab)
-  const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.95, 6, 14), fur)
+  const bodyMesh = new THREE.Mesh(cachedCapsuleGeometry(0.34, 0.95, 6, 14), fur)
   bodyMesh.rotation.z = Math.PI / 2
   bodyMesh.position.y = 1.05
   group.add(bodyMesh)
@@ -30,7 +30,7 @@ export function createReindeer(glowingNose: boolean, tex: TextureSet): ReindeerR
   const neckPos = new THREE.Vector3(0.78, 1.35, 0)
   const neck = tubeBetween(new THREE.Vector3(0.55, 1.1, 0), neckPos, 0.19, fur)
   group.add(neck)
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.045, 8, 18), std(0xc22e2e, { roughness: 0.6 }))
+  const collar = new THREE.Mesh(cachedTorusGeometry(0.22, 0.045, 8, 18), std(0xc22e2e, { roughness: 0.6 }))
   collar.position.copy(neckPos).add(new THREE.Vector3(-0.12, -0.08, 0))
   collar.rotation.y = Math.PI / 2
   collar.rotation.z = 0.5
@@ -87,7 +87,7 @@ export function createReindeer(glowingNose: boolean, tex: TextureSet): ReindeerR
   for (const [lx, lz] of [[0.48, 0.19], [0.48, -0.19], [-0.48, 0.19], [-0.48, -0.19]] as const) {
     const pivot = new THREE.Group()
     pivot.position.set(lx, 0.92, lz)
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.62, 4, 10), fur)
+    const leg = new THREE.Mesh(cachedCapsuleGeometry(0.085, 0.62, 4, 10), fur)
     leg.position.y = -0.42
     pivot.add(leg)
     pivot.add(box(0.17, 0.1, 0.14, hoofMat, 0.03, -0.86, 0))

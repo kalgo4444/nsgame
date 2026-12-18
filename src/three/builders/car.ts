@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { box, createContactShadow, createLightCone, sphere, std } from '../shared'
+import { box, cachedCircleGeometry, cachedCylinderGeometry, createContactShadow, createLightCone, sphere, std } from '../shared'
 import { createGift } from './gift'
 import type { TextureSet } from '../textures'
 
@@ -11,11 +11,11 @@ export interface CarRig {
 function createWheel(tex: TextureSet): THREE.Group {
   const wheel = new THREE.Group()
   const tireMat = std(0x14161a, { roughness: 0.92, bumpMap: tex.noiseBump, bumpScale: 0.3 })
-  const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 20), tireMat)
+  const tire = new THREE.Mesh(cachedCylinderGeometry(0.34, 0.34, 0.22, 20), tireMat)
   tire.rotation.x = Math.PI / 2
   wheel.add(tire)
   const hubMat = std(0xb9c2cf, { metalness: 0.85, roughness: 0.3 })
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 14), hubMat)
+  const hub = new THREE.Mesh(cachedCylinderGeometry(0.17, 0.17, 0.26, 14), hubMat)
   hub.rotation.x = Math.PI / 2
   wheel.add(hub)
   // Spitsalar (3 ta kesishgan tayoq — aylanish ko'rinadi)
@@ -74,7 +74,7 @@ export function createCar(tex: TextureSet): CarRig {
 
   // Faralar yerga tushgan dog'i (cho'zilgan radial tekstura, mavjud sprite)
   const headPool = new THREE.Mesh(
-    new THREE.CircleGeometry(1, 24),
+    cachedCircleGeometry(1, 24),
     new THREE.MeshBasicMaterial({
       map: tex.snowSprite, color: 0xffe2a0, transparent: true, opacity: 0.3,
       depthWrite: false, blending: THREE.AdditiveBlending,
