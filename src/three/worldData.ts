@@ -147,6 +147,17 @@ export interface DeliveryDoor {
   done: boolean
 }
 
+/** Yetkazish tartibi: HOUSE_SPOTS indeksi + trotuar chizig'i z si */
+export const DELIVERY_CONFIG: ReadonlyArray<{ spot: number; sidewalkZ: number }> = [
+  { spot: 3, sidewalkZ: 2.0 },
+  { spot: 6, sidewalkZ: -13.0 },
+  { spot: 2, sidewalkZ: 2.0 },
+  { spot: 10, sidewalkZ: -18.6 },
+  { spot: 14, sidewalkZ: 9.8 },
+  { spot: 9, sidewalkZ: -18.6 },
+  { spot: 1, sidewalkZ: 2.0 },
+]
+
 export interface WorldRig {
   group: THREE.Group
   tree: ChristmasTreeRig

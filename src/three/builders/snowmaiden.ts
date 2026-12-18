@@ -54,7 +54,8 @@ export function createSnowMaiden(tex: TextureSet): SnowMaidenRig {
     new THREE.Vector2(0.27, 1.02),
     new THREE.Vector2(0.215, 1.08),
   ]
-  const skirt = new THREE.Mesh(cachedLatheGeometry(skirtPts, 48), dressRed)
+  // Geometriya vertexlari o'zgartiriladi (etak to'lqini) — keshdan emas, alohida nusxa.
+  const skirt = new THREE.Mesh(new THREE.LatheGeometry(skirtPts, 48), dressRed)
   const skirtPos = skirt.geometry.attributes.position as THREE.BufferAttribute
   for (let i = 0; i < skirtPos.count; i++) {
     const x = skirtPos.getX(i)
