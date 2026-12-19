@@ -1,8 +1,11 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { foliageColor, freezeStatic, roughenGeometry, std } from './shared'
+import {
+  box, cachedCylinderGeometry, cachedOctahedronGeometry, cachedTorusGeometry, foliageColor,
+  freezeStatic, mergeStaticGroup, roughenGeometry, sphere, std,
+} from './shared'
 import { createGingerbreadHouse } from './builders/house'
-import { createStreetLamp } from './builders/lamp'
+import { createRoadLamps, createStreetLamp } from './builders/lamp'
 import { createChristmasTree, createMountain, createPineTree } from './builders/tree'
 import { createSleighTeam } from './builders/sleigh'
 import { createCar } from './builders/car'
@@ -311,11 +314,8 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     colliders.push({ x, z: ROAD_Z - 3.4, r: 0.3 })
   }
   const addDetailLamp = (x: number, z: number) => {
-    const lamp = createStreetLamp(tex)
+    const lamp = createStreetLamp(tex, true)
     lamp.position.set(x, 0, z)
-    lamp.traverse((o) => {
-      if ((o as THREE.Light).isLight) o.userData.qualityLight = 'detail'
-    })
     group.add(lamp)
     colliders.push({ x, z, r: 0.3 })
   }
@@ -567,6 +567,141 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   snowmanAccessories.rotation.y = 0.5
   group.add(snowmanAccessories)
 
+  // ----- Butun sahna bo'ylab yo'l chetlaridagi stolbali chiroqlar -----
+  {
+    const existing: Array<{ x: number; z: number }> = [
+      ...LAMP_XS.map((x) => ({ x, z: ROAD_Z - 3.4 })),
+      ...[-18, 0, 18].map((x) => ({ x, z: NORTH_ROAD_Z + 2.6 })),
+      ...EXTRA_LAMP_XS.map((x) => ({ x, z: ROAD_Z - 3.4 })),
+      { x: -71.8, z: 11.0 },
+      { x: 75.5, z: 10.0 },
+    ]
+    const spots: Array<{ x: number; z: number }> = []
+    const canPlace = (x: number, z: number): boolean => {
+      if (x <= PLAY_BOUNDS.minX + 1.5 || x >= PLAY_BOUNDS.maxX - 1.5) return false
+      if (z <= PLAY_BOUNDS.minZ + 1.5 || z >= PLAY_BOUNDS.maxZ - 1.5) return false
+      if (Math.abs(z - ROAD_Z) < 2.4 || Math.abs(z - NORTH_ROAD_Z) < 2.2) return false
+      if (colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.55)) return false
+      if (existing.some((p) => Math.hypot(x - p.x, z - p.z) < 4.2)) return false
+      if (spots.some((p) => Math.hypot(x - p.x, z - p.z) < 4.2)) return false
+      return true
+    }
+    const add = (x: number, z: number) => {
+      if (canPlace(x, z)) spots.push({ x, z })
+    }
+    // Asosiy ko'cha (z=6) — ikki tomon bo'ylab
+    for (let x = -96; x <= 96; x += 8) {
+      add(x, ROAD_Z - 3.4)
+      add(x, ROAD_Z + 3.4)
+    }
+    // Shimoliy ko'cha (z=-16) — ikki tomon bo'ylab
+    for (let x = -96; x <= 96; x += 8) {
+      add(x, NORTH_ROAD_Z - 2.6)
+      add(x, NORTH_ROAD_Z + 2.6)
+    }
+    // Kesishgan ko'chalar (x=±24) — chetlar bo'ylab
+    for (const cx of CROSS_XS) {
+      for (const z of [-28, -23, -10, -5, 0, 12, 17]) {
+        add(cx - 3.05, z)
+        add(cx + 3.05, z)
+      }
+    }
+    // Muzlagan ko'l qirg'og'i bo'ylab (muz ustiga emas)
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2
+      add(LAKE_POS.x + Math.cos(a) * (LAKE_RX + 2.4), LAKE_POS.z + Math.sin(a) * (LAKE_RZ + 2.4))
+    }
+    // Qishki o'rmon xiyoboni bo'ylab
+    for (const [x, z] of [[64, 13], [70, 13], [78, 13], [86, 13], [86, 20], [78, 24], [68, 22]] as const) {
+      add(x, z)
+    }
+    if (spots.length) {
+      group.add(createRoadLamps(tex, spots))
+      for (const p of spots) colliders.push({ x: p.x, z: p.z, r: 0.3 })
+    }
+  }
+
+  // ----- Yangi yil o'yinchoqlari: xarita bo'ylab tasodifiy joylarda (hammasi yorug'/emissive) -----
+  const toyGlowPools: Array<{ x: number; z: number; sx: number; sz: number; color: number; dim: number }> = []
+  {
+    const toyMats = [
+      std(0xd92b2b, { emissive: 0xe02323, emissiveIntensity: 1.4, roughness: 0.3, metalness: 0.1 }),
+      std(0xf2b134, { emissive: 0xffc33e, emissiveIntensity: 1.5, roughness: 0.3, metalness: 0.25 }),
+      std(0x3fae5a, { emissive: 0x2fd06a, emissiveIntensity: 1.25, roughness: 0.35, metalness: 0.1 }),
+      std(0x3f8fe2, { emissive: 0x3fa8ff, emissiveIntensity: 1.35, roughness: 0.3, metalness: 0.15 }),
+      std(0xe260b0, { emissive: 0xff4fb8, emissiveIntensity: 1.25, roughness: 0.3, metalness: 0.15 }),
+    ] as const
+    const toyGlowColors = [0xff8a7a, 0xffd27a, 0x7ff0a0, 0x8fd0ff, 0xff9be0] as const
+    const toyGold = std(0xffd27a, { emissive: 0xffb347, emissiveIntensity: 0.9, roughness: 0.35, metalness: 0.8 })
+    const toyRibbon = std(0xfff3d6, { emissive: 0xffe2a8, emissiveIntensity: 1.2, roughness: 0.4 })
+    const spots: Array<{ x: number; z: number; s: number; kind: number; rot: number }> = []
+    let toyGuard = 0
+    while (spots.length < 42 && toyGuard++ < 4000) {
+      const x = range(rng, PLAY_BOUNDS.minX + 3, PLAY_BOUNDS.maxX - 3)
+      const z = range(rng, PLAY_BOUNDS.minZ + 3, PLAY_BOUNDS.maxZ - 3)
+      if (Math.abs(z - ROAD_Z) < 4.8) continue
+      if (Math.abs(z - NORTH_ROAD_Z) < 4.6) continue
+      if (CROSS_XS.some((cx) => Math.abs(x - cx) < 4.2) && z > -30 && z < 20) continue
+      if (Math.hypot(x - TREE_POS.x, z - TREE_POS.z) < 3.2) continue
+      if (Math.hypot(x - RINK_POS.x, z - RINK_POS.z) < RINK_RADIUS + 2) continue
+      if (Math.hypot(x - SNOWMAN_SITE.x, z - SNOWMAN_SITE.z) < 2.8) continue
+      if (lakeContains(x, z, 1.22)) continue
+      if (colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1.1)) continue
+      if (spots.some((p) => Math.hypot(x - p.x, z - p.z) < 4.0)) continue
+      spots.push({
+        x, z,
+        s: range(rng, 0.85, 1.3),
+        kind: Math.floor(rng() * 3),
+        rot: rng() * Math.PI * 2,
+      })
+    }
+    const toyGroup = new THREE.Group()
+    spots.forEach((spot, i) => {
+      const toy = new THREE.Group()
+      toy.position.set(spot.x, 0, spot.z)
+      toy.rotation.y = spot.rot
+      toy.scale.setScalar(spot.s)
+      const mat = toyMats[i % toyMats.length]!
+      if (spot.kind === 0) {
+        // Katta yorug' Rojdestvo shari
+        toy.add(sphere(0.34, mat, 0, 0.34, 0, 16, 12))
+        const cap = new THREE.Mesh(cachedCylinderGeometry(0.09, 0.11, 0.12, 10), toyGold)
+        cap.position.y = 0.72
+        toy.add(cap)
+        const loop = new THREE.Mesh(cachedTorusGeometry(0.07, 0.025, 8, 16), toyGold)
+        loop.position.y = 0.82
+        toy.add(loop)
+      } else if (spot.kind === 1) {
+        // Yorug' sovg'a qutisi (lenta va bank bilan)
+        toy.add(box(0.6, 0.5, 0.6, mat, 0, 0.25, 0))
+        toy.add(box(0.64, 0.52, 0.12, toyRibbon, 0, 0.25, 0))
+        toy.add(box(0.12, 0.52, 0.64, toyRibbon, 0, 0.25, 0))
+        const bow = new THREE.Mesh(cachedTorusGeometry(0.11, 0.035, 8, 16), toyRibbon)
+        bow.rotation.x = Math.PI / 2
+        bow.position.y = 0.56
+        toy.add(bow)
+      } else {
+        // Yorug' yulduzcha ustunchada
+        const star = new THREE.Mesh(cachedOctahedronGeometry(0.32), mat)
+        star.scale.set(1, 1.35, 0.55)
+        star.position.y = 0.5
+        toy.add(star)
+        const post = new THREE.Mesh(cachedCylinderGeometry(0.04, 0.06, 0.28, 8), toyGold)
+        post.position.y = 0.14
+        toy.add(post)
+      }
+      toyGroup.add(toy)
+      toyGlowPools.push({
+        x: spot.x, z: spot.z,
+        sx: 1.5 * spot.s, sz: 1.5 * spot.s,
+        color: toyGlowColors[i % toyGlowColors.length]!, dim: 0.42,
+      })
+      colliders.push({ x: spot.x, z: spot.z, r: 0.42 * spot.s })
+    })
+    mergeStaticGroup(toyGroup)
+    group.add(toyGroup)
+  }
+
   // ----- Qor uyumlari (instanced, joylarni colliders'dan uzoq tanlaymiz) -----
   const pileSpots: Array<{ x: number; z: number; s: number }> = []
   let guard = 0
@@ -767,10 +902,29 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     for (const [x, z] of [[-36, 9.3], [-32, 9.4], [-28, 9.3]] as const) {
       pools.push({ x, y: 0.09, z, sx: 2.2, sz: 1.6, rotY: 0, color: warm, dim: 0.42 })
     }
+    // Girlanda arkalari ostidagi yorug'lik (har bir arka atrofida iliq dog')
+    for (const ax of ARCH_XS) {
+      pools.push({ x: ax, y: 0.09, z: ROAD_Z, sx: 4.4, sz: 3.2, rotY: Math.PI / 2, color: warm, dim: 0.34 })
+    }
+    // Chegara halqasidagi archalar (perimetr qarag'aylari): har birida rangli yorug'lik dog'i
+    const edgeColors = [0xffbe78, 0xe02323, 0x3fae5a, 0x5aa2e2, 0xe260b0] as const
+    perimeterPines.forEach((spot, i) => {
+      pools.push({
+        x: spot.x, y: 0.085, z: spot.z,
+        sx: spot.scale * 2.3, sz: spot.scale * 2.3, rotY: 0,
+        color: edgeColors[i % edgeColors.length]!, dim: 0.32,
+      })
+    })
+    // Chang'i tepaligi atrofi (qo'shimcha sovuq yorug'lik)
+    pools.push({ x: -50, y: 0.09, z: 26, sx: 8, sz: 8, rotY: 0, color: 0xaaccee, dim: 0.22 })
+    // Tasodifiy Yangi yil o'yinchoqlari ostidagi yorug'lik dog'lari
+    for (const tp of toyGlowPools) {
+      pools.push({ x: tp.x, y: 0.09, z: tp.z, sx: tp.sx, sz: tp.sz, rotY: 0, color: tp.color, dim: tp.dim })
+    }
     const poolGeom = new THREE.CircleGeometry(1, 24)
     poolGeom.rotateX(-Math.PI / 2)
     const poolMat = new THREE.MeshBasicMaterial({
-      map: tex.snowSprite, transparent: true, opacity: 0.22,
+      map: tex.snowSprite, transparent: true, opacity: 0.3,
       depthWrite: false, blending: THREE.AdditiveBlending,
     })
     const poolMesh = new THREE.InstancedMesh(poolGeom, poolMat, pools.length)
@@ -867,17 +1021,22 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       }
       return r * 1.04
     }
-    for (const spot of [...PINE_SPOTS, ...perimeterPines]) {
+    const addPineSpiral = (spot: PineSpot, edge: boolean) => {
       const n = Math.round(12 * spot.scale)
       const a0 = spot.x * 1.37 + spot.z * 2.11
+      const size = spot.scale * (edge ? 1.7 : 1)
       for (let i = 0; i < n; i++) {
         const f = n > 1 ? i / (n - 1) : 0
         const ly = 1.0 + f * 3.1
         const a = a0 + f * Math.PI * 4.5
         const r = pineRadius(ly) * spot.scale
-        add(spot.x + Math.cos(a) * r, ly * spot.scale, spot.z + Math.sin(a) * r, spot.scale)
+        add(spot.x + Math.cos(a) * r, ly * spot.scale, spot.z + Math.sin(a) * r, size)
       }
+      // Chetidagi har bir archa uchida yorqin chiroq (yulduz) — uzoqdan ham ko'rinadi
+      if (edge) add(spot.x, 4.55 * spot.scale, spot.z, 2.3)
     }
+    for (const spot of PINE_SPOTS) addPineSpiral(spot, false)
+    for (const spot of perimeterPines) addPineSpiral(spot, true)
 
     // Uylar: tom etagi (glazur chiziq) bo'ylab qator
     for (const spot of HOUSE_SPOTS) {
@@ -954,7 +1113,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       dummy.scale.setScalar(b.s)
       dummy.updateMatrix()
       bulbMesh.setMatrixAt(i, dummy.matrix)
-      bulbMesh.setColorAt(i, bulbColor.setHex(palette[i % palette.length]!).multiplyScalar(1.35))
+      bulbMesh.setColorAt(i, bulbColor.setHex(palette[i % palette.length]!).multiplyScalar(1.5))
     })
     dummy.scale.setScalar(1)
     bulbMesh.instanceMatrix.needsUpdate = true

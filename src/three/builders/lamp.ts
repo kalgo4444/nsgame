@@ -1,13 +1,42 @@
 import * as THREE from 'three'
 import {
   box, cachedCircleGeometry, cachedConeGeometry, cachedCylinderGeometry,
-  createContactShadow, createLightCone, mergeStaticGroup, sphere, std,
+  createContactShadow, createLightCone, mergeStaticGroup, mergeStaticScene, sphere, std,
 } from '../shared'
 import type { TextureSet } from '../textures'
 
 const POLE = std(0x232830, { roughness: 0.6, metalness: 0.55 })
 
-export function createStreetLamp(tex: TextureSet): THREE.Group {
+// Fonar halosi va yerdagi yorug'lik dog'i materiallari barcha lampalar uchun umumiy
+// (mergeStaticScene ularni bitta meshga birlashtira olishi uchun).
+const haloMats = new WeakMap<THREE.Texture, THREE.SpriteMaterial>()
+const poolMats = new WeakMap<THREE.Texture, THREE.MeshBasicMaterial>()
+
+function haloMaterial(tex: TextureSet): THREE.SpriteMaterial {
+  let mat = haloMats.get(tex.snowSprite)
+  if (!mat) {
+    mat = new THREE.SpriteMaterial({
+      map: tex.snowSprite, color: 0xffd9a0, transparent: true, opacity: 0.55,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    })
+    haloMats.set(tex.snowSprite, mat)
+  }
+  return mat
+}
+
+function poolMaterial(tex: TextureSet): THREE.MeshBasicMaterial {
+  let mat = poolMats.get(tex.snowSprite)
+  if (!mat) {
+    mat = new THREE.MeshBasicMaterial({
+      map: tex.snowSprite, color: 0xffbe78, transparent: true, opacity: 0.4,
+      depthWrite: false, blending: THREE.AdditiveBlending,
+    })
+    poolMats.set(tex.snowSprite, mat)
+  }
+  return mat
+}
+
+export function createStreetLamp(tex: TextureSet, detail = false): THREE.Group {
   const group = new THREE.Group()
 
   const base = new THREE.Mesh(cachedCylinderGeometry(0.16, 0.22, 0.5, 12), POLE)
@@ -43,18 +72,16 @@ export function createStreetLamp(tex: TextureSet): THREE.Group {
   snowCap.position.y = 3.44
   group.add(snowCap)
 
-  const light = new THREE.PointLight(0xffc98a, 14, 13, 1.8)
-  light.userData.lampFlicker = true
-  light.position.set(0, 3.0, 0)
-  group.add(light)
+  if (!detail) {
+    const light = new THREE.PointLight(0xffc98a, 18, 14, 1.8)
+    light.userData.lampFlicker = true
+    light.position.set(0, 3.0, 0)
+    group.add(light)
+  }
 
-  const haloMat = new THREE.SpriteMaterial({
-    map: tex.snowSprite, color: 0xffd9a0, transparent: true, opacity: 0.42,
-    depthWrite: false, blending: THREE.AdditiveBlending,
-  })
-  const halo = new THREE.Sprite(haloMat)
+  const halo = new THREE.Sprite(haloMaterial(tex))
   halo.position.set(0, 3.05, 0)
-  halo.scale.setScalar(2.0)
+  halo.scale.setScalar(2.5)
   group.add(halo)
 
   const cone = createLightCone(3.0, 1.4, 0xffc98a, 0.18)
@@ -63,11 +90,7 @@ export function createStreetLamp(tex: TextureSet): THREE.Group {
 
   // Yerga tushgan yorug'lik dog'i: konus asosidan muloyim tarqaladi (mavjud radial tekstura, yangi asset yo'q).
   // Trotuar usti (0.08) dan biroz balandda — ko'chada ham, yo'lakda ham tekis yotadi.
-  const poolMat = new THREE.MeshBasicMaterial({
-    map: tex.snowSprite, color: 0xffbe78, transparent: true, opacity: 0.3,
-    depthWrite: false, blending: THREE.AdditiveBlending,
-  })
-  const pool = new THREE.Mesh(cachedCircleGeometry(1.7, 24), poolMat)
+  const pool = new THREE.Mesh(cachedCircleGeometry(1.7, 24), poolMaterial(tex))
   pool.rotation.x = -Math.PI / 2
   pool.position.y = 0.085
   pool.renderOrder = 3
@@ -77,4 +100,19 @@ export function createStreetLamp(tex: TextureSet): THREE.Group {
   group.add(createContactShadow(0.55, 0.5, tex.contactShadow))
   mergeStaticGroup(group)
   return group
+}
+
+/**
+ * Butun sahna bo'ylab ko'p stolbali chiroqlar: alohida PointLight qo'shilmaydi (detail),
+ * barcha statik qismlar bitta umumiy geometriyaga birlashtiriladi — draw-call minimal.
+ */
+export function createRoadLamps(tex: TextureSet, spots: ReadonlyArray<{ x: number; z: number }>): THREE.Group {
+  const field = new THREE.Group()
+  for (const spot of spots) {
+    const lamp = createStreetLamp(tex, true)
+    lamp.position.set(spot.x, 0, spot.z)
+    field.add(lamp)
+  }
+  mergeStaticScene(field, [])
+  return field
 }

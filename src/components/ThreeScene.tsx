@@ -188,7 +188,7 @@ export default function ThreeScene() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false })
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.18
+    renderer.toneMappingExposure = 1.35
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap // r187da PCFSoft olib tashlangan
     renderer.shadowMap.autoUpdate = false // har 2-kadrda yangilanadi (animate'da)
@@ -218,14 +218,14 @@ export default function ThreeScene() {
       const envDome = createSkyDome(50, moonDir)
       envScene.add(envDome.dome)
       scene.environment = pmrem.fromScene(envScene, 0.04).texture
-      scene.environmentIntensity = 0.22
+      scene.environmentIntensity = 0.32
       envDome.dome.geometry.dispose()
       envDome.material.dispose()
       pmrem.dispose()
     }
 
     // ---------- Yorug'lik ----------
-    const hemi = new THREE.HemisphereLight(0xbdd3ff, 0x2a3242, 0.22)
+    const hemi = new THREE.HemisphereLight(0xbdd3ff, 0x2a3242, 0.34)
     scene.add(hemi)
     const moonLight = new THREE.DirectionalLight(0xbfd4ff, 1.3)
     const SHADOW_LIGHT_OFFSET = new THREE.Vector3(-20, 34, 20)
@@ -986,12 +986,12 @@ export default function ThreeScene() {
       ;(scene.background as THREE.Color).lerpColors(NIGHT_BG, DAY_BG, dayFactor)
       const fog = scene.fog as THREE.FogExp2
       fog.color.lerpColors(NIGHT_FOG, DAY_FOG, dayFactor)
-      fog.density = THREE.MathUtils.lerp(0.0072, 0.0046, dayFactor)
-      moonLight.intensity = THREE.MathUtils.lerp(1.68, 2.75, dayFactor)
+      fog.density = THREE.MathUtils.lerp(0.0062, 0.0044, dayFactor)
+      moonLight.intensity = THREE.MathUtils.lerp(2.1, 2.95, dayFactor)
       moonLight.color.lerpColors(NIGHT_DIR_COLOR, DAY_DIR_COLOR, dayFactor)
-      // Tungi osmon yoritilishi biroz ko'tarildi (0.44→0.56): bepul (yangi chiroq yo'q), kun qiymati o'zgarmadi
-      hemi.intensity = THREE.MathUtils.lerp(0.56, 0.95, dayFactor)
-      scene.environmentIntensity = THREE.MathUtils.lerp(0.22, 0.6, dayFactor)
+      // Tungi osmon yoritilishi ko'tarildi (0.56→0.82): bepul (yangi chiroq yo'q), kun qiymati ham biroz yorug'
+      hemi.intensity = THREE.MathUtils.lerp(0.82, 1.15, dayFactor)
+      scene.environmentIntensity = THREE.MathUtils.lerp(0.32, 0.65, dayFactor)
 
       // ---------- Kirish o'qlari ----------
       let fwdIn = 0
@@ -1820,7 +1820,7 @@ export default function ThreeScene() {
 
       // ---------- Archa / girova ----------
       world.tree.star.rotation.y = t * 0.8
-      world.tree.starLight.intensity = finale ? 38 + Math.sin(t * 6) * 10 : 25 + Math.sin(t * 2.4) * 5
+      world.tree.starLight.intensity = finale ? 46 + Math.sin(t * 6) * 10 : 32 + Math.sin(t * 2.4) * 5
       // Girova: silliq puls (qattiq kesilishsiz), ikki rang qarama-qarshi fazada
       const pulse = 0.5 + 0.5 * Math.sin(t * 3)
       world.tree.garlandMats[0]!.emissiveIntensity = 0.7 + Math.pow(pulse, 1.5) * 2.4
@@ -1828,7 +1828,7 @@ export default function ThreeScene() {
       updateGarlandGlow(t)
       // Ko'cha chiroqlari nozik miltillashi (ikkita sekin sinus ko'paytmasi — tartibsiz yiltirash)
       for (let i = 0; i < lampLights.length; i++) {
-        lampLights[i]!.intensity = 14 * (1 + 0.09 * Math.sin(t * 11 + i * 2.3) * Math.sin(t * 5.7 + i * 1.3))
+        lampLights[i]!.intensity = 18 * (1 + 0.09 * Math.sin(t * 11 + i * 2.3) * Math.sin(t * 5.7 + i * 1.3))
       }
 
       // ---------- Atmosfera ----------

@@ -109,8 +109,8 @@ export function createGarlandArch(tex: TextureSet): THREE.Group {
     g.add(shadow)
   }
   g.add(tubeBetween(new THREE.Vector3(-2.8, 4.05, 0), new THREE.Vector3(2.8, 4.05, 0), 0.05, postMat))
-  const bulbMats = [bulb(0xe02323), bulb(0xf2b134), bulb(0x3fae5a), bulb(0x5aa2e2)]
-  const bulbGeo = cachedSphereGeometry(0.075, 8, 6)
+  const bulbMats = [bulb(0xe02323, 2.8), bulb(0xf2b134, 2.8), bulb(0x3fae5a, 2.8), bulb(0x5aa2e2, 2.8)]
+  const bulbGeo = cachedSphereGeometry(0.085, 8, 6)
   // Ikki cho'kma girlanda
   for (const [sag, y0] of [[0.62, 4.0], [0.95, 3.95]] as const) {
     for (let i = 0; i <= 14; i++) {
@@ -121,11 +121,19 @@ export function createGarlandArch(tex: TextureSet): THREE.Group {
       g.add(m)
     }
   }
-  const star = new THREE.Mesh(cachedOctahedronGeometry(0.22), bulb(0xf2b134, 2.6))
+  const star = new THREE.Mesh(cachedOctahedronGeometry(0.24), bulb(0xf2b134, 3.2))
   star.scale.set(1, 1.4, 0.5)
   star.position.set(0, 4.32, 0)
   star.userData.noShadow = true
   g.add(star)
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex.snowSprite, color: 0xffd9a0, transparent: true, opacity: 0.5,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  }))
+  halo.position.set(0, 4.32, 0)
+  halo.scale.setScalar(1.7)
+  halo.userData.noShadow = true
+  g.add(halo)
   mergeStaticGroup(g)
   return g
 }

@@ -145,7 +145,7 @@ export function createChristmasTree(tex: TextureSet, rng: Rng): ChristmasTreeRig
   const starMesh = new THREE.Mesh(cachedOctahedronGeometry(0.34), starMat)
   starMesh.scale.set(1, 1.45, 0.45)
   star.add(starMesh)
-  const starLight = new THREE.PointLight(0xffd27a, 26, 13, 1.7)
+  const starLight = new THREE.PointLight(0xffd27a, 32, 15, 1.7)
   star.add(starLight)
   star.position.y = 4.98
   group.add(star)
