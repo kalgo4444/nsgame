@@ -7,6 +7,8 @@
 export interface SantaAudio {
   start: () => void
   setMuted: (muted: boolean) => void
+  /** Qisqa qo'ng'iroq ovozi (musiqa o'chirilgan bo'lsa ham eshitiladi) */
+  chime: (freq?: number) => void
   dispose: () => void
   readonly started: boolean
 }
@@ -196,6 +198,12 @@ export function createSantaAudio(): SantaAudio {
       engine.nextStepTime = ctx.currentTime + 0.06
       engine.timer = window.setInterval(scheduler, 80)
       scheduler()
+    },
+    chime(freq = 880) {
+      if (!engine) return
+      const time = engine.ctx.currentTime
+      bell(engine.ctx.destination, freq, time, 0.26)
+      bell(engine.ctx.destination, freq * 1.5, time + 0.16, 0.14)
     },
     setMuted(value: boolean) {
       muted = value

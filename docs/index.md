@@ -6,7 +6,12 @@
 - `src/three/world.ts` — dunyoni yig'ish (`buildWorld`); joylashuv ma'lumotlari `worldData.ts` da.
 - `src/three/builders/` — alohida modullar: `house`, `tree`, `lamp`, `car`, `character`,
   `snowmaiden`, `sleigh`, `reindeer`, `gift`, `sky`, `street`, `snowman`, `carousel`,
-  `ferris`, `ski`, `train`, `ice`, `dog`, `elf`, `reindeerPen`.
+  `ferris`, `ski`, `train`, `ice`, `lake` (muzlagan ko'l tumani), `bell`, `dog`, `elf`, `reindeerPen`.
+- `src/three/interactions.ts` — E tugmali o'zaro ta'sir nuqtalari (qo'ng'iroq,
+  baliq teshiklari, mushuk, karusel) va `nearestInteraction` sof funksiyasi.
+- Yangi tumanlar: g'arbda "Muzloq ko'l" (`LAKE_POS`, `createFrozenLake`), sharqda
+  "Qishki o'rmon"; o'yin chegarasi `PLAY_BOUNDS` (`x ±92`), sirpanish zonalari
+  `iceZones` (katok + ko'l) `world.ts` dan qaytariladi.
 - `src/three/shared.ts` — material/geometriya keshi, `std()`, `box()`/`sphere()`,
   statik mesh birlashtirish (`mergeStaticGroup`/`mergeStaticScene`) va `disposeObject()`.
 - `src/three/materials.ts` — umumiy materiallar (`SNOW_MAT`, `GOLD`, `WOOD` va h.k.) va garland yorug'ligi.

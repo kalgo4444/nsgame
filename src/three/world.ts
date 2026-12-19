@@ -16,29 +16,43 @@ import { createCarousel } from './builders/carousel'
 import { createFerrisWheel } from './builders/ferris'
 import { createSkiHill } from './builders/ski'
 import { createIceRink, createIceTown } from './builders/ice'
+import { createFrozenLake } from './builders/lake'
+import { createBell } from './builders/bell'
 import { createDog, createDogTeam } from './builders/dog'
 import { createReindeerPen } from './builders/reindeerPen'
 import { createAsphaltTexture, createSnowGroundTexture, getTextures, type TextureSet } from './textures'
 import { range, type Rng } from './rng'
-import { PLAY_BOUNDS, type CircleCollider } from './player'
+import { PLAY_BOUNDS, type CircleCollider, type IceZone } from './player'
 
 import {
-  CAROUSEL_POS, CROSS_XS, DELIVERY_CONFIG, HOUSE_SPOTS, LAMP_XS, NORTH_ROAD_Z, PINE_SPOTS,
-  RINK_POS, RINK_RADIUS, ROAD_Z, SLEIGH_POS, SNOWMAN_SITE, TREE_POS,
+  BELL_POS, CAROUSEL_POS, CAT_POS, CROSS_XS, DELIVERY_CONFIG, HOUSE_SPOTS, LAKE_POS,
+  LAKE_RX, LAKE_RZ, LAMP_XS, NORTH_ROAD_Z, PINE_SPOTS, RINK_POS, RINK_RADIUS, ROAD_Z, SLEIGH_POS,
+  SNOWMAN_SITE, TREE_POS,
   type DeliveryDoor, type HouseSpot, type PineSpot, type WorldRig,
 } from './worldData'
 
 export {
-  CAROUSEL_POS, CROSS_XS, LAMP_XS, NORTH_ROAD_Z, PINE_SPOTS, RINK_POS, RINK_RADIUS, ROAD_Z,
-  SLEIGH_POS, SNOWMAN_SITE, TREE_POS, HOUSE_SPOTS,
+  BELL_POS, CAROUSEL_POS, CAT_POS, CROSS_XS, FISH_HOLES, LAKE_POS, LAKE_RX, LAKE_RZ, LAMP_XS,
+  NORTH_ROAD_Z, PINE_SPOTS, RINK_POS, RINK_RADIUS, ROAD_Z, SLEIGH_POS, SNOWMAN_SITE, TREE_POS,
+  HOUSE_SPOTS,
   type DeliveryDoor, type HouseSpot, type PineSpot, type WorldRig,
 } from './worldData'
+
+/** Yo'l ustidagi girlanda arkalari (g'arbiy/sharqiy yangi tuman darvozalari bilan) */
+const ARCH_XS = [-68, -16, 8, 16, 68] as const
+/** Kengaytirilgan tumanlardagi qo'shimcha ko'cha chiroqlari x lari */
+const EXTRA_LAMP_XS = [-86, -72, 72, 86] as const
 
 export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): WorldRig {
   const tex: TextureSet = getTextures(seed)
   const group = new THREE.Group()
   const colliders: CircleCollider[] = []
   const smokeSources: THREE.Vector3[] = []
+  const lakeContains = (x: number, z: number, scale = 1): boolean => {
+    const dx = (x - LAKE_POS.x) / (LAKE_RX * scale)
+    const dz = (z - LAKE_POS.z) / (LAKE_RZ * scale)
+    return dx * dx + dz * dz < 1
+  }
 
   // ----- Yer -----
   const groundTex = createSnowGroundTexture(seed, maxAnisotropy)
@@ -48,7 +62,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     bumpMap: tex.noiseBump, bumpScale: 0.3,
     roughness: 0.92,
   })
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(132, 64), groundMat)
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 64), groundMat)
   ground.rotation.x = -Math.PI / 2
   ground.userData.receiveOnly = true
   group.add(ground)
@@ -175,11 +189,11 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   const bankGeom = new THREE.SphereGeometry(1, 12, 8)
   const bankMat = std(0xf2f6fc, { roughness: 0.95 })
   const bankPositions: THREE.Vector3[] = []
-  for (let x = -95; x <= 95; x += 2.1) {
+  for (let x = -103; x <= 103; x += 2.1) {
     bankPositions.push(new THREE.Vector3(x + range(rng, -0.4, 0.4), 0, ROAD_Z - 2.75 + range(rng, -0.15, 0.15)))
     bankPositions.push(new THREE.Vector3(x + range(rng, -0.4, 0.4), 0, ROAD_Z + 2.75 + range(rng, -0.15, 0.15)))
   }
-  for (let x = -75; x <= 75; x += 2.1) {
+  for (let x = -101; x <= 101; x += 2.1) {
     if (CROSS_XS.some((cx) => Math.abs(x - cx) < 3.2)) continue
     bankPositions.push(new THREE.Vector3(x + range(rng, -0.4, 0.4), 0, NORTH_ROAD_Z - 2.45 + range(rng, -0.15, 0.15)))
     bankPositions.push(new THREE.Vector3(x + range(rng, -0.4, 0.4), 0, NORTH_ROAD_Z + 2.45 + range(rng, -0.15, 0.15)))
@@ -296,21 +310,29 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     group.add(lamp)
     colliders.push({ x, z: ROAD_Z - 3.4, r: 0.3 })
   }
-  for (const x of [-18, 0, 18]) {
+  const addDetailLamp = (x: number, z: number) => {
     const lamp = createStreetLamp(tex)
-    lamp.position.set(x, 0, NORTH_ROAD_Z + 2.6)
+    lamp.position.set(x, 0, z)
     lamp.traverse((o) => {
       if ((o as THREE.Light).isLight) o.userData.qualityLight = 'detail'
     })
     group.add(lamp)
-    colliders.push({ x, z: NORTH_ROAD_Z + 2.6, r: 0.3 })
+    colliders.push({ x, z, r: 0.3 })
   }
+  for (const x of [-18, 0, 18]) addDetailLamp(x, NORTH_ROAD_Z + 2.6)
+  // Kengaytirilgan tumanlar chiroqlari (yangi hududlarda ham yorug' ko'rinadi)
+  for (const x of EXTRA_LAMP_XS) addDetailLamp(x, ROAD_Z - 3.4)
+  addDetailLamp(-71.8, 11.0) // Muzlagan ko'l bo'yi
+  addDetailLamp(75.5, 10.0) // Qishki o'rmon xiyoboni
 
   // Chiroq ustunlari orasidagi string-garlandlar (Main + North ko'chalari, instanced)
   {
     const spans: Array<{ x1: number; z1: number; x2: number; z2: number }> = []
     for (let i = 0; i < LAMP_XS.length - 1; i++) {
       spans.push({ x1: LAMP_XS[i]!, z1: ROAD_Z - 3.4, x2: LAMP_XS[i + 1]!, z2: ROAD_Z - 3.4 })
+    }
+    for (const [x1, x2] of [[-86, -72], [72, 86]] as const) {
+      spans.push({ x1, z1: ROAD_Z - 3.4, x2, z2: ROAD_Z - 3.4 })
     }
     for (const [x1, x2] of [[-18, 0], [0, 18]] as const) {
       spans.push({ x1, z1: NORTH_ROAD_Z + 2.6, x2, z2: NORTH_ROAD_Z + 2.6 })
@@ -377,8 +399,56 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   group.add(carousel.group)
   colliders.push({ x: CAROUSEL_POS.x, z: CAROUSEL_POS.z, r: 3.9 })
 
+  // ----- G'arbiy yangi tuman: "Muzlagan ko'l" -----
+  const lake = createFrozenLake(LAKE_RX, LAKE_RZ, rng)
+  lake.position.copy(LAKE_POS)
+  group.add(lake)
+  // Iskala kirish ustunlari (to'siq)
+  for (const sx of [-1.05, 1.05]) {
+    colliders.push({ x: LAKE_POS.x + sx, z: LAKE_POS.z - LAKE_RZ - 0.9, r: 0.2 })
+  }
+  // Ko'l bo'yidagi skameykalar
+  const benchLakeA = createBench(tex)
+  benchLakeA.position.set(-74.2, 0, 11.3)
+  group.add(benchLakeA)
+  colliders.push({ x: -74.2, z: 11.3, r: 0.7 })
+  const benchLakeB = createBench(tex)
+  benchLakeB.position.set(-65.6, 0, 21.5)
+  benchLakeB.rotation.y = -Math.PI / 2
+  group.add(benchLakeB)
+  colliders.push({ x: -65.6, z: 21.5, r: 0.7 })
+  // Yo'l ko'rsatkichi
+  const lakeSign = createSignpost(["MUZLOQ KO'L", 'YARMARKA', 'KATOK'])
+  lakeSign.position.set(-63.2, 0, 10.2)
+  lakeSign.rotation.y = 0.35
+  group.add(lakeSign)
+  colliders.push({ x: -63.2, z: 10.2, r: 0.25 })
+
+  // ----- Sharqiy yangi tuman: "Qishki o'rmon" xiyoboni -----
+  const groveSign = createSignpost(["QISHKI O'RMON", 'KATOK', 'CHANA'])
+  groveSign.position.set(63.8, 0, 10.6)
+  groveSign.rotation.y = -0.35
+  group.add(groveSign)
+  colliders.push({ x: 63.8, z: 10.6, r: 0.25 })
+  const benchGrove = createBench(tex)
+  benchGrove.position.set(72.5, 0, 20.5)
+  benchGrove.rotation.y = 2.6
+  group.add(benchGrove)
+  colliders.push({ x: 72.5, z: 20.5, r: 0.7 })
+  const groveSnowmanA = createSnowman(tex, 0x2c6b9e)
+  groveSnowmanA.position.set(76, 0, 17)
+  groveSnowmanA.rotation.y = -0.5
+  group.add(groveSnowmanA)
+  colliders.push({ x: 76, z: 17, r: 0.65 })
+  const groveSnowmanB = createSnowman(tex, 0xb51f24)
+  groveSnowmanB.position.set(77.8, 0, 17.6)
+  groveSnowmanB.rotation.y = -0.15
+  groveSnowmanB.scale.setScalar(0.58)
+  group.add(groveSnowmanB)
+  colliders.push({ x: 77.8, z: 17.6, r: 0.4 })
+
   // ----- Yo'l ustidagi girlanda arkalari -----
-  for (const x of [-16, 8, 16]) {
+  for (const x of ARCH_XS) {
     const arch = createGarlandArch(tex)
     arch.position.set(x, 0, ROAD_Z)
     arch.rotation.y = Math.PI / 2
@@ -408,16 +478,17 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     { x: 19.6, z: -26.2, r: 1.6 },
   )
 
-  // ----- Bug'u qo'rag'i (chana yonida) -----
+  // ----- Bug'u qo'rag'i (chana yonida, trotuar ortida — yo'lga chiqmaydi) -----
+  const penPos = { x: 29.5, z: 15.5 }
   const pen = createReindeerPen(tex)
-  pen.group.position.set(32, 0, 10)
+  pen.group.position.set(penPos.x, 0, penPos.z)
   group.add(pen.group)
-  for (let px = 28.5; px <= 35.5; px += 1.75) {
-    colliders.push({ x: px, z: 7, r: 0.3 })
-    if (Math.abs(px - 32) > 1.2) colliders.push({ x: px, z: 13, r: 0.3 })
+  for (let px = penPos.x - 3.5; px <= penPos.x + 3.5; px += 1.75) {
+    colliders.push({ x: px, z: penPos.z - 3, r: 0.3 })
+    if (Math.abs(px - penPos.x) > 1.2) colliders.push({ x: px, z: penPos.z + 3, r: 0.3 })
   }
-  for (const pz of [8.5, 10.5, 12.5]) {
-    colliders.push({ x: 28, z: pz, r: 0.3 }, { x: 36, z: pz, r: 0.3 })
+  for (const pz of [penPos.z - 1.75, penPos.z, penPos.z + 1.75]) {
+    colliders.push({ x: penPos.x - 4, z: pz, r: 0.3 }, { x: penPos.x + 4, z: pz, r: 0.3 })
   }
 
   // ----- Kirish arkasi (asosiy ko'cha g'arb boshi) + belgi ustuni -----
@@ -457,11 +528,18 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     group.add(fence)
   }
 
+  // ----- Katta qo'ng'iroq (markaz maydon, E — chalish) -----
+  const bell = createBell()
+  bell.group.position.copy(BELL_POS)
+  bell.group.rotation.y = -0.35
+  group.add(bell.group)
+  colliders.push({ x: BELL_POS.x, z: BELL_POS.z, r: 0.75 })
+
   // ----- It chang'isi va skameykadagi mushuk -----
   const dogTeam = createDogTeam(tex)
   group.add(dogTeam.group)
   const cat = createDog(tex, 0x3a3f4a)
-  cat.group.position.set(-3.6, 0.62, -4.4)
+  cat.group.position.set(CAT_POS.x, 0.62, CAT_POS.z)
   cat.group.rotation.y = 0.85 - Math.PI / 2
   cat.group.scale.setScalar(0.42)
   group.add(cat.group)
@@ -492,9 +570,9 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   // ----- Qor uyumlari (instanced, joylarni colliders'dan uzoq tanlaymiz) -----
   const pileSpots: Array<{ x: number; z: number; s: number }> = []
   let guard = 0
-  while (pileSpots.length < 30 && guard++ < 800) {
+  while (pileSpots.length < 42 && guard++ < 1200) {
     const a = rng() * Math.PI * 2
-    const r = range(rng, 3.5, 62)
+    const r = range(rng, 3.5, 96)
     const x = Math.cos(a) * r
     const z = Math.sin(a) * r * 0.75 - 2
     if (Math.abs(z - ROAD_Z) < 3.2) continue
@@ -503,7 +581,9 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     if (Math.hypot(x - TREE_POS.x, z - TREE_POS.z) < 3) continue
     if (Math.hypot(x - RINK_POS.x, z - RINK_POS.z) < 7) continue
     if (Math.hypot(x - SNOWMAN_SITE.x, z - SNOWMAN_SITE.z) < 2.5) continue
-    if (Math.abs(x) > 61 || z < -43 || z > 31) continue
+    if (lakeContains(x, z, 1.18)) continue
+    if (x < PLAY_BOUNDS.minX + 1 || x > PLAY_BOUNDS.maxX - 1
+      || z < PLAY_BOUNDS.minZ + 1 || z > PLAY_BOUNDS.maxZ - 1) continue
     if (colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1.2)) continue
     pileSpots.push({ x, z, s: range(rng, 0.7, 1.6) })
   }
@@ -522,22 +602,29 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   group.add(piles)
 
   // ----- Tog'lar (shimol + janub ufqi, 360°) -----
+  // Kengaytirilgan maydon (x ±92, z -44..32) tashqarisidagi halqa — yangi tumanlar va chegara daraxtlari ortida
   const mountainSpots: Array<[number, number, number, number]> = [
-    [-70, -82, 28, 24],
-    [-26, -92, 32, 26],
-    [16, -90, 30, 25],
-    [58, -78, 26, 21],
-    [84, -58, 22, 18],
-    [-86, -52, 24, 20],
-    [-40, 76, 26, 21],
-    [36, 80, 28, 23],
-    // Chegarani to'liq o'rash uchun: shimol/janub markazi, sharq/g'arb janubi, janubi-sharq/g'arb burchaklari
-    [0, -98, 30, 24],
-    [0, 88, 28, 22],
-    [-92, 24, 24, 20],
-    [92, 20, 25, 21],
-    [-64, 64, 24, 19],
-    [64, 64, 24, 19],
+    // Shimoliy yoy
+    [-122, -72, 28, 24],
+    [-88, -100, 32, 26],
+    [-44, -114, 32, 27],
+    [0, -118, 32, 26],
+    [44, -114, 32, 27],
+    [88, -100, 32, 26],
+    [122, -72, 28, 24],
+    // G'arbiy va sharqiy yonlar
+    [-134, -34, 26, 22],
+    [134, -34, 26, 22],
+    [-134, 12, 26, 21],
+    [134, 12, 26, 21],
+    [-124, 54, 28, 23],
+    [124, 54, 28, 23],
+    // Janubiy yoy
+    [-86, 84, 28, 23],
+    [-42, 94, 30, 24],
+    [0, 98, 30, 24],
+    [42, 94, 30, 24],
+    [86, 84, 28, 23],
   ]
   for (const [x, z, w, h] of mountainSpots) {
     const m = createMountain(w, h, tex, rng)
@@ -547,10 +634,10 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   }
   // Yon tog'lar (chuqurlik)
   const side1 = createMountain(24, 20, tex, rng)
-  side1.position.set(-88, 0, -24)
+  side1.position.set(-138, 0, 32)
   group.add(side1)
   const side2 = createMountain(25, 21, tex, rng)
-  side2.position.set(90, 0, -26)
+  side2.position.set(138, 0, 32)
   group.add(side2)
 
   // ----- Chegara halqasi: instanced archalar + toshlar (2 draw-call; alohida daraxtlar bo'lsa ~46×3 bo'lardi) -----
@@ -671,6 +758,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       { x: TREE_POS.x, y: 0.09, z: TREE_POS.z, sx: 3.0, sz: 3.0, rotY: 0, color: warm, dim: 0.5 },
       { x: CAROUSEL_POS.x, y: 0.09, z: CAROUSEL_POS.z, sx: 4.6, sz: 4.6, rotY: 0, color: warm, dim: 0.42 },
       { x: RINK_POS.x, y: 0.115, z: RINK_POS.z, sx: 7.6, sz: 7.6, rotY: 0, color: 0xaaccee, dim: 0.3 },
+      { x: LAKE_POS.x, y: 0.115, z: LAKE_POS.z, sx: LAKE_RX * 0.9, sz: LAKE_RZ * 0.9, rotY: 0, color: 0xaaccee, dim: 0.24 },
       { x: -44, y: 0.09, z: -30, sx: 5.5, sz: 5.5, rotY: 0, color: 0xffd9a0, dim: 0.28 },
       { x: -56, y: 0.09, z: ROAD_Z, sx: 3.8, sz: 2.0, rotY: Math.PI / 2, color: warm, dim: 0.38 },
       { x: SLEIGH_POS.x, y: 0.09, z: SLEIGH_POS.z, sx: 3.2, sz: 3.2, rotY: 0, color: warm, dim: 0.38 },
@@ -709,7 +797,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     const addBauble = (x: number, y: number, z: number, s = 1) => {
       baubles.push({ pos: new THREE.Vector3(x, y, z), s })
     }
-    for (const ax of [-16, 8, 16]) {
+    for (const ax of ARCH_XS) {
       for (const f of [0.28, 0.5, 0.72]) {
         addBauble(ax, 3.95 - Math.sin(f * Math.PI) * 0.95 - 0.24, ROAD_Z - 2.8 + f * 5.6)
       }
@@ -719,6 +807,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       addBauble((x1 + x2) / 2, 3.38 - sag - 0.2, z)
     }
     for (let i = 0; i < LAMP_XS.length - 1; i++) strandMid(LAMP_XS[i]!, LAMP_XS[i + 1]!, ROAD_Z - 3.4)
+    for (const [x1, x2] of [[-86, -72], [72, 86]] as const) strandMid(x1, x2, ROAD_Z - 3.4)
     for (const [x1, x2] of [[-18, 0], [0, 18]] as const) strandMid(x1, x2, NORTH_ROAD_Z + 2.6)
     for (const dz of [-2, 0, 2]) addBauble(-56, 4.5, ROAD_Z + dz)
     // Faqat markazga eng yaqin 8 ta qarag'ay bezatiladi (hammasi emas — me'yorida)
@@ -799,7 +888,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     }
 
     // Girlanda arkalari: ustunlar atrofida spiral (gorizontal qatorlar allaqachon bor edi)
-    for (const ax of [-16, 8, 16]) {
+    for (const ax of ARCH_XS) {
       for (const dz of [-2.8, 2.8]) {
         for (let y = 0.7; y <= 3.9; y += 0.4) {
           const a = y * 2.2
@@ -937,7 +1026,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     // Yer sochilmasi: yo'llar/to'siqlardan tashqarida buta, tosh, novda
     const scatter: Array<{ x: number; z: number }> = []
     let guard = 0
-    while (scatter.length < 120 && guard++ < 1500) {
+    while (scatter.length < 160 && guard++ < 2200) {
       const x = range(rng, PLAY_BOUNDS.minX + 2, PLAY_BOUNDS.maxX - 2)
       const z = range(rng, PLAY_BOUNDS.minZ + 2, PLAY_BOUNDS.maxZ - 2)
       if (Math.abs(z - ROAD_Z) < 4.6) continue
@@ -946,6 +1035,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       if (Math.hypot(x - RINK_POS.x, z - RINK_POS.z) < RINK_RADIUS + 2) continue
       if (Math.hypot(x - TREE_POS.x, z - TREE_POS.z) < 3) continue
       if (Math.hypot(x - SNOWMAN_SITE.x, z - SNOWMAN_SITE.z) < 2.5) continue
+      if (lakeContains(x, z, 1.18)) continue
       if (colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1.1)) continue
       scatter.push({ x, z })
     }
@@ -976,8 +1066,8 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       }
       bushGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     }
-    const bushMesh = new THREE.InstancedMesh(bushGeom, std(0xffffff, { vertexColors: true, roughness: 0.95 }), 40)
-    scatter.slice(0, 40).forEach((p, i) => {
+    const bushMesh = new THREE.InstancedMesh(bushGeom, std(0xffffff, { vertexColors: true, roughness: 0.95 }), 50)
+    scatter.slice(0, 50).forEach((p, i) => {
       const s = range(rng, 0.8, 1.7)
       dummy.position.set(p.x, s * 0.3, p.z)
       dummy.rotation.set(0, rng() * Math.PI * 2, 0)
@@ -989,8 +1079,8 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     // Novdalar (valashgan o'qish — geometriya yonboshga burilgan, instanceda faqat yaw)
     const twigGeom = new THREE.CylinderGeometry(0.025, 0.045, 0.8, 5)
     twigGeom.rotateZ(Math.PI / 2)
-    const twigMesh = new THREE.InstancedMesh(twigGeom, std(0x5a4230, { roughness: 0.95 }), 45)
-    scatter.slice(40, 85).forEach((p, i) => {
+    const twigMesh = new THREE.InstancedMesh(twigGeom, std(0x5a4230, { roughness: 0.95 }), 55)
+    scatter.slice(50, 105).forEach((p, i) => {
       dummy.position.set(p.x, 0.05, p.z)
       dummy.rotation.set(0, rng() * Math.PI * 2, 0)
       dummy.scale.setScalar(range(rng, 0.7, 1.6))
@@ -999,8 +1089,8 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     })
     finishInstanced(twigMesh)
     // Mayda toshlar
-    const pebbleMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std(0x8a939e, { roughness: 0.95 }), 35)
-    scatter.slice(85, 120).forEach((p, i) => {
+    const pebbleMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std(0x8a939e, { roughness: 0.95 }), 55)
+    scatter.slice(105, 160).forEach((p, i) => {
       const s = range(rng, 0.12, 0.4)
       dummy.position.set(p.x, s * 0.3, p.z)
       dummy.rotation.set(0, rng() * Math.PI * 2, 0)
@@ -1020,6 +1110,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   for (const h of carousel.horses) h.group.matrixAutoUpdate = true
   dogTeam.group.traverse((o) => { o.matrixAutoUpdate = true })
   cat.group.traverse((o) => { o.matrixAutoUpdate = true })
+  bell.swing.traverse((o) => { o.matrixAutoUpdate = true })
   for (const b of snowBalls) {
     b.group.matrixAutoUpdate = true
     b.rolling.matrixAutoUpdate = true
@@ -1031,9 +1122,14 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   for (const sk of ski.skiers) sk.group.matrixAutoUpdate = true
   for (const r of pen.reindeer) r.group.traverse((o) => { o.matrixAutoUpdate = true })
 
+  const iceZones: IceZone[] = [
+    { x: RINK_POS.x, z: RINK_POS.z, rx: RINK_RADIUS, rz: RINK_RADIUS },
+    { x: LAKE_POS.x, z: LAKE_POS.z, rx: LAKE_RX * 0.98, rz: LAKE_RZ * 0.98 },
+  ]
+
   return {
     group, tree, gifts, colliders, smokeSources, sleigh, doors, trafficLights,
     carousel, dogTeam, cat, snowBalls, snowmanAccessories,
-    ferris, ski, penReindeer: pen.reindeer,
+    ferris, ski, penReindeer: pen.reindeer, bell, iceZones,
   }
 }

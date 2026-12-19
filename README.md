@@ -27,9 +27,14 @@ npm test        # pure-logika testlari (seed, to'qnashuv, audio step-xarita)
   yuborsangiz shar to'xtaydi.
 - **Kengaytirilgan sahna (real ko'chalar setkasi):** Main va North ko'chalarini
   kesib o'tuvchi ko'chalar, trotuarlar, piyodalar o'tish joylari, svetaforlar,
-  "to'xtash" belgilari, lyuklar, ko'cha chetida turgan mashinalar, 24 ta uy;
+  "to'xtash" belgilari, lyuklar, ko'cha chetida turgan mashinalar, 30 ta uy;
   shuningdek yarmarka chodirlari, karusel, girlanda arkalari, qor odamlar
   oilasi, it chang'isi, skameykadagi mushuk, pochta qutisi va panjaralar.
+- **Yangi tumanlar:** g'arbda **"Muzloq ko'l"** — muzlagan ko'l (ustida xuddi
+  katokdagidek sirpanib yuriladi), yog'och iskala, baliq teshiklari, qarmoq,
+  skameykalar va chiroqlar; sharqda **"Qishki o'rmon"** — qalin qarag'ay
+  xiyoboni, qor odamlar, skameyka va yo'l ko'rsatkichi. Maydon x bo'ylab
+  ikki barobar kengaytirilgan, yangi uylar va ko'cha chiroqlari qo'shilgan.
 - **Yashil elflar:** Qorbobo shapkasidagi 4 ta elf butun shahar bo'ylab yugurib
   quvlashmachoq o'ynaydi (tegish almashadi) va bir-biriga qor otadi. Sizga ham
   otishadi; oldingizga kelsa yoki yaqinlashsangiz qor otib qochadi — tekkanida
@@ -43,6 +48,12 @@ npm test        # pure-logika testlari (seed, to'qnashuv, audio step-xarita)
   qo'rag'i, asosiy ko'cha boshida "YANGI YIL" kirish arkasi va yo'nalish belgili ustun.
 - **Qor otish (F):** eng yaqin elfaqqa (bo'lmasa oldinga) qor otasiz — tekkan
   elflar sakraydi, HUDda "Elflar" hisoblagichi bor. Ular ham sizga otadi.
+  Mobil qurilmada alohida "Otish" tugmasi bor.
+- **O'zaro ta'sir (E):** yaqinlashganda HUDda amal nomi chiqadi va **E** bilan:
+  markaz maydondagi katta qo'ng'iroqni chalasiz (chalingan ovoz + tebranish),
+  ko'ldagi baliq teshigida baliq tutasiz (sakrab chiqqan baliq + "Baliq"
+  hisoblagichi), skameykadagi mushukni silaysiz, karuselni tez aylantirasiz.
+  Mobil qurilmada bu amal "Amal" tugmasi orqali bajariladi.
 - Sovg'ani chanadan olish uchun chana yoniga boring (avtomatik olinadi). Eshik
   oldidagi oltin halqaga yaqinlashsangiz **E** belgisi chiqadi — bosing va sovg'a
   qo'yiladi, keyin pechenye yeyiladi. **E** boshqa joyda sovg'ani tashlab yuboradi.

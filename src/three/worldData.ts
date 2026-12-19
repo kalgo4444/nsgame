@@ -8,7 +8,8 @@ import type { FerrisRig } from './builders/ferris'
 import type { SkiRig } from './builders/ski'
 import type { TrafficLightRig } from './builders/street'
 import type { ReindeerRig } from './builders/reindeer'
-import type { CircleCollider } from './player'
+import type { BellRig } from './builders/bell'
+import type { CircleCollider, IceZone } from './player'
 
 export interface HouseSpot {
   x: number
@@ -51,6 +52,14 @@ export const HOUSE_SPOTS: readonly HouseSpot[] = [
   { x: 38, z: -11.2, rotY: Math.PI - 0.15, w: 3.3, h: 2.2, d: 2.9, color: 0xc98d5a, colliderR: 2.0 },
   { x: -38, z: -21, rotY: 0.3, w: 3.0, h: 2.0, d: 2.6, color: 0xb57a47, colliderR: 1.9 },
   { x: 46, z: -20, rotY: -0.5, w: 3.1, h: 2.1, d: 2.7, color: 0xd29a66, colliderR: 1.9 },
+  // G'arbiy "Muzlagan ko'l" tumani uylari
+  { x: -70, z: -2, rotY: 0.2, w: 3.2, h: 2.2, d: 2.8, color: 0xc98d5a, colliderR: 2.0 },
+  { x: -84, z: -2, rotY: -0.25, w: 3.1, h: 2.1, d: 2.7, color: 0xbd8752, colliderR: 1.9 },
+  { x: -66, z: 13.2, rotY: Math.PI - 0.12, w: 3.0, h: 2.0, d: 2.7, color: 0xa8743f, colliderR: 1.9 },
+  // Sharqiy "Qishki o'rmon" tumani uylari
+  { x: 68, z: -2, rotY: 0.3, w: 3.2, h: 2.2, d: 2.8, color: 0xd29a66, colliderR: 2.0 },
+  { x: 82, z: -2, rotY: -0.2, w: 3.1, h: 2.1, d: 2.7, color: 0xb87f4e, colliderR: 1.9 },
+  { x: 70, z: 13.2, rotY: Math.PI + 0.15, w: 3.0, h: 2.0, d: 2.7, color: 0xc98d5a, colliderR: 1.9 },
 ]
 
 export interface PineSpot {
@@ -112,6 +121,25 @@ export const PINE_SPOTS: readonly PineSpot[] = [
   { x: 30, z: 26, scale: 1.4 },
   { x: 56, z: -11, scale: 1.4 },
   { x: -56, z: -19, scale: 1.5 },
+  // G'arbiy "Muzlagan ko'l" tumani qarag'aylari
+  { x: -90.5, z: 13.5, scale: 1.4 },
+  { x: -66.8, z: 28.8, scale: 1.3 },
+  { x: -89.8, z: 29, scale: 1.45 },
+  { x: -79.5, z: 30.3, scale: 1.2 },
+  { x: -76.8, z: 10.9, scale: 1.1 },
+  { x: -86, z: -36, scale: 1.5 },
+  { x: -72, z: -24, scale: 1.35 },
+  // Sharqiy "Qishki o'rmon" tumani qarag'aylari
+  { x: 66, z: 20.5, scale: 1.35 },
+  { x: 65, z: 27.5, scale: 1.3 },
+  { x: 75.5, z: 27.5, scale: 1.5 },
+  { x: 83, z: 18, scale: 1.35 },
+  { x: 88, z: 25.5, scale: 1.5 },
+  { x: 78, z: -21, scale: 1.25 },
+  { x: 66, z: -25, scale: 1.4 },
+  { x: 72, z: -35, scale: 1.5 },
+  { x: 84, z: -28, scale: 1.45 },
+  { x: 88, z: -38.5, scale: 1.5 },
 ]
 
 export const LAMP_XS = [-36, -15, -6, 6, 15, 24, 36] as const
@@ -132,6 +160,21 @@ export const RINK_RADIUS = 9
 export const SNOWMAN_SITE = new THREE.Vector3(13.5, 0, -8.5)
 /** To'xtab turgan chana joyi (janubi-sharq chetroqda) */
 export const SLEIGH_POS = new THREE.Vector3(43, 0, 18)
+/** G'arbiy yangi tuman: "Muzlagan ko'l" markazi va ellips radiuslari */
+export const LAKE_POS = new THREE.Vector3(-79, 0, 20.5)
+export const LAKE_RX = 11
+export const LAKE_RZ = 8
+/** Markaz maydondagi katta qo'ng'iroq (E — chalish) */
+export const BELL_POS = new THREE.Vector3(4.3, 0, -4.7)
+/** Skameykadagi mushuk (E — silash) */
+export const CAT_POS = new THREE.Vector3(-3.6, 0, -4.4)
+/** Ko'l muzidagi baliq teshiklari (E — baliq tutish); lake.ts dagi teshiklar bilan bir xil */
+export const FISH_HOLES: ReadonlyArray<{ x: number; z: number }> = [
+  { x: LAKE_POS.x - 5.2, z: LAKE_POS.z + 1.4 },
+  { x: LAKE_POS.x + 3.8, z: LAKE_POS.z + 2.6 },
+  { x: LAKE_POS.x - 1.4, z: LAKE_POS.z + 4.4 },
+  { x: LAKE_POS.x + 5.4, z: LAKE_POS.z - 1.6 },
+]
 export interface DeliveryDoor {
   /** Qorbobo sovg'ani qo'yish uchun turadigan joy (eshik oldida) */
   stand: THREE.Vector3
@@ -175,4 +218,8 @@ export interface WorldRig {
   ferris: FerrisRig
   ski: SkiRig
   penReindeer: ReindeerRig[]
+  /** Markaz maydondagi katta qo'ng'iroq */
+  bell: BellRig
+  /** Sirpanish zonalari: katok + muzlagan ko'l */
+  iceZones: IceZone[]
 }

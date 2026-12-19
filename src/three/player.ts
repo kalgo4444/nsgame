@@ -14,7 +14,24 @@ export interface PlayBounds {
   maxZ: number
 }
 
-export const PLAY_BOUNDS: PlayBounds = { minX: -62, maxX: 62, minZ: -44, maxZ: 32 }
+export const PLAY_BOUNDS: PlayBounds = { minX: -92, maxX: 92, minZ: -44, maxZ: 32 }
+
+/** Muzli zona (ellips): ustida personaj sirpanib harakatlanadi. */
+export interface IceZone {
+  x: number
+  z: number
+  rx: number
+  rz: number
+}
+
+export function isOnIce(x: number, z: number, zones: readonly IceZone[]): boolean {
+  for (const zone of zones) {
+    const dx = (x - zone.x) / zone.rx
+    const dz = (z - zone.z) / zone.rz
+    if (dx * dx + dz * dz < 1) return true
+  }
+  return false
+}
 
 /**
  * Maydon clamp + doiraviy to'siqlardan push-out.

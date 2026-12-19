@@ -19,7 +19,7 @@ export function createSnowLayer(
   const speeds = new Float32Array(count)
   const phases = new Float32Array(count)
   for (let i = 0; i < count; i++) {
-    positions[i * 3] = range(rng, -82, 82)
+    positions[i * 3] = range(rng, -112, 112)
     positions[i * 3 + 1] = range(rng, 0, 14)
     positions[i * 3 + 2] = range(rng, -66, 48)
     speeds[i] = range(rng, 0.8, 2.0)
@@ -45,8 +45,8 @@ export function updateSnowLayer(layer: SnowLayer, t: number, dt: number): void {
     positions[i3 + 1]! -= speeds[i]! * dt
     positions[i3]! += (Math.sin(t * 0.9 + phases[i]!) * 0.35 + wind) * dt
     if (positions[i3 + 1]! < 0) positions[i3 + 1] = 14
-    if (positions[i3]! > 82) positions[i3] = -82
-    if (positions[i3]! < -82) positions[i3] = 82
+    if (positions[i3]! > 112) positions[i3] = -112
+    if (positions[i3]! < -112) positions[i3] = 112
   }
   const attr = layer.points.geometry.attributes.position as THREE.BufferAttribute
   attr.needsUpdate = true
@@ -110,7 +110,7 @@ export function createFogBanks(tex: THREE.Texture, rng: Rng): { group: THREE.Gro
       map: tex, color: 0x9fb4d4, transparent: true, opacity: range(rng, 0.06, 0.11), depthWrite: false,
     })
     const sprite = new THREE.Sprite(mat)
-    sprite.position.set(range(rng, -72, 72), range(rng, 0.5, 1.0), range(rng, -36, 24))
+    sprite.position.set(range(rng, -104, 104), range(rng, 0.5, 1.0), range(rng, -40, 28))
     sprite.scale.set(range(rng, 9, 15), range(rng, 2.2, 3.4), 1)
     sprite.userData.noShadow = true
     group.add(sprite)
@@ -122,8 +122,8 @@ export function createFogBanks(tex: THREE.Texture, rng: Rng): { group: THREE.Gro
 export function updateFogBanks(banks: FogBank[], t: number, dt: number): void {
   for (const bank of banks) {
     bank.sprite.position.x += bank.speed * dt
-    if (bank.sprite.position.x > 74) bank.sprite.position.x = -74
-    if (bank.sprite.position.x < -74) bank.sprite.position.x = 74
+    if (bank.sprite.position.x > 106) bank.sprite.position.x = -106
+    if (bank.sprite.position.x < -106) bank.sprite.position.x = 106
     const mat = bank.sprite.material as THREE.SpriteMaterial
     mat.opacity = bank.baseOpacity * (0.8 + 0.2 * Math.sin(t * 0.25 + bank.sprite.position.z))
   }

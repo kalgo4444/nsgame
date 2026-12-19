@@ -7,8 +7,13 @@ import { createCharacter, type CharacterRig } from '../three/builders/character'
 import { createCookieProp, type SnowballRig } from '../three/builders/snowman'
 import { createElf } from '../three/builders/elf'
 import { createTrain } from '../three/builders/train'
+import { createFish } from '../three/builders/lake'
 import { updateGarlandGlow } from '../three/materials'
-import { buildWorld, CAROUSEL_POS, CROSS_XS, NORTH_ROAD_Z, RINK_POS, RINK_RADIUS, ROAD_Z, SLEIGH_POS, SNOWMAN_SITE, TREE_POS } from '../three/world'
+import {
+  buildWorld, BELL_POS, CAROUSEL_POS, CAT_POS, CROSS_XS, FISH_HOLES, NORTH_ROAD_Z, RINK_POS,
+  RINK_RADIUS, ROAD_Z, SLEIGH_POS, SNOWMAN_SITE, TREE_POS,
+} from '../three/world'
+import { nearestInteraction, type InteractKind, type InteractSpot } from '../three/interactions'
 import {
   createBreathPuffs, createFootprints, createShootingStars,
   createFogBanks, createFireworks, createSmoke, createSnowLayer, updateFogBanks, updateSmoke, updateSnowLayer,
@@ -17,7 +22,7 @@ import {
 import { createSnowMaiden } from '../three/builders/snowmaiden'
 import { createSantaAudio } from '../three/audio'
 import {
-  angleLerp, PLAY_BOUNDS, resolveCollisions, updateCharacterAnim,
+  angleLerp, isOnIce, PLAY_BOUNDS, resolveCollisions, updateCharacterAnim,
   type CharacterAnimState,
 } from '../three/player'
 import { createRng, pick, range, seedFromUrl } from '../three/rng'
@@ -69,6 +74,7 @@ interface MobileInput {
   y: number
   jump: boolean
   drop: boolean
+  throwBall: boolean
 }
 
 interface SceneCallbacks {
@@ -80,8 +86,8 @@ interface SceneCallbacks {
 // Post-processing yo'q — chiroq/garland yorug'ligi halo sprite + emissive bilan beriladi (arzon).
 const PIXEL_RATIO_CAP = 1.75
 const SHADOW_MAP_SIZE = 2048
-const SNOW_SMALL = 1100
-const SNOW_LARGE = 200
+const SNOW_SMALL = 1300
+const SNOW_LARGE = 220
 /** Shu radiusdan kichik meshlar soya tashlamaydi (shadow xaritada soyasi ko'rinmaydi). */
 const SHADOW_MIN_RADIUS = 0.3
 /** FPS tushsa — pixel-ratio shuni ko'paytiradi (faqat pastga, qotishlar bo'lmasligi uchun). */
@@ -111,7 +117,7 @@ function formatCountdown(now: number): string {
 export default function ThreeScene() {
   const containerRef = useRef<HTMLDivElement>(null)
   const callbacksRef = useRef<SceneCallbacks>({})
-  const mobileRef = useRef<MobileInput>({ x: 0, y: 0, jump: false, drop: false })
+  const mobileRef = useRef<MobileInput>({ x: 0, y: 0, jump: false, drop: false, throwBall: false })
   const dayRef = useRef(false)
   const joystickIdRef = useRef<number | null>(null)
   const joystickBaseRef = useRef<HTMLDivElement>(null)
@@ -124,6 +130,8 @@ export default function ThreeScene() {
   const [cookiesEaten, setCookiesEaten] = useState(0)
   const [placePrompt, setPlacePrompt] = useState(false)
   const [snowPrompt, setSnowPrompt] = useState<'grab' | 'release' | null>(null)
+  const [interactLabel, setInteractLabel] = useState<string | null>(null)
+  const [fishCaught, setFishCaught] = useState(0)
   const [snowHits, setSnowHits] = useState(0)
   const [countdownText, setCountdownText] = useState(() => formatCountdown(Date.now()))
   const [newYearCelebrating, setNewYearCelebrating] = useState(false)
@@ -194,13 +202,13 @@ export default function ThreeScene() {
     const NIGHT_FOG = new THREE.Color(0x141f38)
     const DAY_FOG = new THREE.Color(0xcfe0f2)
     scene.background = NIGHT_BG.clone()
-    scene.fog = new THREE.FogExp2(NIGHT_FOG.clone(), 0.019)
+    scene.fog = new THREE.FogExp2(NIGHT_FOG.clone(), 0.0072)
 
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 220)
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500)
     camera.position.set(0, 3.4, 12)
 
     const moonDir = new THREE.Vector3(-0.42, 0.55, -0.62).normalize()
-    const sky = createSkyDome(185, moonDir)
+    const sky = createSkyDome(300, moonDir)
     scene.add(sky.dome)
 
     // Atrof-muhit akslari: osmon kubidan PMREM (bir marta) — muz/metall/asfalt aks etadi, kadrga narxi yo'q
@@ -220,7 +228,8 @@ export default function ThreeScene() {
     const hemi = new THREE.HemisphereLight(0xbdd3ff, 0x2a3242, 0.22)
     scene.add(hemi)
     const moonLight = new THREE.DirectionalLight(0xbfd4ff, 1.3)
-    moonLight.position.set(-20, 34, 20)
+    const SHADOW_LIGHT_OFFSET = new THREE.Vector3(-20, 34, 20)
+    moonLight.position.copy(SHADOW_LIGHT_OFFSET)
     moonLight.castShadow = true
     moonLight.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE)
     moonLight.shadow.camera.left = -50
@@ -233,6 +242,8 @@ export default function ThreeScene() {
     moonLight.shadow.normalBias = 0.03
     scene.add(moonLight)
     scene.add(moonLight.target)
+    // Soya kamerasi qahramonni kuzatadi: katta dunyoda ham soyalar yaqin va aniq qoladi
+    const shadowCenter = new THREE.Vector3()
 
     // ---------- Dunyo ----------
     const world = buildWorld(rng, seed, Math.min(renderer.capabilities.getMaxAnisotropy(), 8))
@@ -279,6 +290,23 @@ export default function ThreeScene() {
     cookieProp.visible = false
     cookieProp.position.set(0.34, 1.3, 0.32)
     hero.body.add(cookieProp)
+
+    // O'zaro ta'sir nuqtalari: qo'ng'iroq, mushuk, karusel, baliq teshiklari
+    const interactSpots: InteractSpot[] = [
+      { kind: 'bell', label: "Qo'ng'iroqni chalish", x: BELL_POS.x, z: BELL_POS.z, r: 2.1 },
+      { kind: 'cat', label: 'Mushukni silash', x: CAT_POS.x, z: CAT_POS.z, r: 1.8 },
+      {
+        kind: 'carousel', label: 'Karuselni aylantirish',
+        x: CAROUSEL_POS.x, z: CAROUSEL_POS.z, r: 6.9, minR: 4.85,
+      },
+      ...FISH_HOLES.map((hole): InteractSpot => ({
+        kind: 'fish', label: 'Baliq tutish', x: hole.x, z: hole.z, r: 1.7,
+      })),
+    ]
+    // Sakrab chiqadigan baliq (baliq tutilganda ko'rinadi)
+    const fishRig = createFish()
+    fishRig.group.visible = false
+    scene.add(fishRig.group)
 
     // Yashil elflar (Qorbobo shapkasida) — butun shahar bo'ylab yuguradi, quvlashadi, qor otishadi
     const elfRng = createRng(seed + 4242)
@@ -348,7 +376,7 @@ export default function ThreeScene() {
     controls.dampingFactor = 0.06
     controls.enablePan = false
     controls.minDistance = 4
-    controls.maxDistance = 48
+    controls.maxDistance = 72
     controls.maxPolarAngle = Math.PI / 1.95
     controls.target.set(0, 1.9, -0.6)
 
@@ -457,6 +485,22 @@ export default function ThreeScene() {
     let perfLevel = 0
     const animState: CharacterAnimState = { walkPhase: 0 }
     const keys = new Set<string>()
+    // O'zaro ta'sir holati (qo'ng'iroq, baliq, mushuk, karusel)
+    let interactKind: InteractKind | null = null
+    let fishCount = 0
+    let fishAnimT = -1
+    const fishFrom = new THREE.Vector3()
+    let fishCooldownUntil = 0
+    let bellCooldownUntil = 0
+    let bellSwingUntil = -1
+    let catCooldownUntil = 0
+    let catPurrUntil = -1
+    let carouselCooldownUntil = 0
+    let carouselBoostUntil = -1
+    let carouselAngle = 0
+    let carouselBoost = 0
+    let noticeText = ''
+    let noticeUntil = -1
 
     // Mashina holati
     let carX = -12
@@ -479,10 +523,12 @@ export default function ThreeScene() {
 
     let lastHud = ''
     let lastSnowPrompt: 'grab' | 'release' | null = null
+    let lastInteractLabel: string | null = null
     let lastDeliveredShown = -1
     let lastSnowShown = -1
     let lastCookiesShown = -1
     let lastHitsShown = -1
+    let lastFishShown = -1
     const refreshHud = () => {
       if (disposed) return
       let text: string
@@ -497,9 +543,10 @@ export default function ThreeScene() {
         if (carrying) text = `${prefix}Sovg'a qo'lda! Uyning eshigi oldidagi oltin halqaga boring`
         else if (eating) text = `${prefix}Pechenye yeyilmoqda...`
         else if (elapsed < heroHitUntil) text = `${prefix}Elflar sizga qor otti!`
+        else if (elapsed < noticeUntil) text = `${prefix}${noticeText}`
         else if (cameraMode === 'first') text = `${prefix}1-shaxs: sichqoncha — qarash · WASD — harakat · Space — sakrash · T — 3-shaxs`
         else if (!selected) text = 'Personajni tanlash uchun uni bosing yoki WASD bosing · Sovg\'alar janubi-sharq chetroqdagi chanada · Bonus: qor shari yonida E ni bosib turib itaring'
-        else text = `${prefix}WASD — yurish · Shift — yugurish · Space — sakrash · T — kamera`
+        else text = `${prefix}WASD — yurish · Shift — yugurish · Space — sakrash · T — kamera · E — amal`
       }
       if (text !== lastHud) {
         lastHud = text
@@ -520,6 +567,10 @@ export default function ThreeScene() {
       if (snowHitsCount !== lastHitsShown) {
         lastHitsShown = snowHitsCount
         setSnowHits(snowHitsCount)
+      }
+      if (fishCount !== lastFishShown) {
+        lastFishShown = fishCount
+        setFishCaught(fishCount)
       }
     }
 
@@ -676,6 +727,60 @@ export default function ThreeScene() {
       throwAnimT = 0.35
     }
 
+    // Qisqa HUD xabari (masalan, "Baliq tutildi!")
+    const showNotice = (text: string, seconds = 2.4) => {
+      noticeText = text
+      noticeUntil = elapsed + seconds
+      refreshHud()
+    }
+
+    // E — qo'shimcha o'zaro ta'sirlar: qo'ng'iroq, baliq tutish, mushuk, karusel
+    const runInteract = (kind: InteractKind) => {
+      if (eating || carrying) return
+      if (kind === 'bell') {
+        if (elapsed < bellCooldownUntil) return
+        bellCooldownUntil = elapsed + 0.7
+        bellSwingUntil = elapsed + 2.4
+        audio.chime(880)
+        fireworks.burst(tmpGift.set(BELL_POS.x, 2.6, BELL_POS.z), 0xf2b134)
+        snowCheerUntil = elapsed + 1.6
+        showNotice("Qo'ng'iroq chalingan — Yangi yil yaqinlashmoqda!")
+      } else if (kind === 'fish') {
+        if (elapsed < fishCooldownUntil) return
+        const hp = hero.group.position
+        let bestHole: { x: number; z: number } | null = null
+        let bestD = Infinity
+        for (const hole of FISH_HOLES) {
+          const d = Math.hypot(hp.x - hole.x, hp.z - hole.z)
+          if (d < bestD) { bestD = d; bestHole = hole }
+        }
+        if (!bestHole) return
+        fishCooldownUntil = elapsed + 1.1
+        fishCount++
+        fishFrom.set(bestHole.x, 0, bestHole.z)
+        fishAnimT = 0
+        fishRig.group.visible = true
+        fishRig.group.position.set(bestHole.x, 0.08, bestHole.z)
+        audio.chime(1320)
+        fireworks.burst(tmpGift.set(bestHole.x, 1.2, bestHole.z), 0x9fd4e8)
+        showNotice(`Baliq tutildi! Jami: ${fishCount} ta`)
+      } else if (kind === 'cat') {
+        if (elapsed < catCooldownUntil) return
+        catCooldownUntil = elapsed + 0.6
+        catPurrUntil = elapsed + 2.6
+        audio.chime(1046)
+        fireworks.burst(tmpGift.set(CAT_POS.x, 1.25, CAT_POS.z), 0xe260b0)
+        showNotice('Mushuk xurilladi — rahmat!')
+      } else if (kind === 'carousel') {
+        if (elapsed < carouselCooldownUntil) return
+        carouselCooldownUntil = elapsed + 1.2
+        carouselBoostUntil = elapsed + 5
+        audio.chime(587)
+        fireworks.burst(tmpGift.set(CAROUSEL_POS.x, 3.4, CAROUSEL_POS.z), 0xf2b134)
+        showNotice('Karusel tez aylandi!')
+      }
+    }
+
     const switchCameraMode = (mode: CameraMode) => {
       if (mode === cameraMode) return
       cameraMode = mode
@@ -735,7 +840,8 @@ export default function ThreeScene() {
       if (e.code === 'KeyE') {
         if (startSnowPush()) return
         if (placeDoorIdx >= 0) placeGiftAtDoor()
-        else dropGift()
+        else if (carrying) dropGift()
+        else if (interactKind) runInteract(interactKind)
       }
       if (e.code === 'KeyF') throwPlayerSnowball()
     }
@@ -880,7 +986,7 @@ export default function ThreeScene() {
       ;(scene.background as THREE.Color).lerpColors(NIGHT_BG, DAY_BG, dayFactor)
       const fog = scene.fog as THREE.FogExp2
       fog.color.lerpColors(NIGHT_FOG, DAY_FOG, dayFactor)
-      fog.density = THREE.MathUtils.lerp(0.0098, 0.006, dayFactor)
+      fog.density = THREE.MathUtils.lerp(0.0072, 0.0046, dayFactor)
       moonLight.intensity = THREE.MathUtils.lerp(1.68, 2.75, dayFactor)
       moonLight.color.lerpColors(NIGHT_DIR_COLOR, DAY_DIR_COLOR, dayFactor)
       // Tungi osmon yoritilishi biroz ko'tarildi (0.44→0.56): bepul (yangi chiroq yo'q), kun qiymati o'zgarmadi
@@ -908,14 +1014,19 @@ export default function ThreeScene() {
       if (mobile.drop) {
         mobile.drop = false
         if (placeDoorIdx >= 0) placeGiftAtDoor()
-        else dropGift()
+        else if (carrying) dropGift()
+        else if (interactKind) runInteract(interactKind)
+      }
+      if (mobile.throwBall) {
+        mobile.throwBall = false
+        ensureAudio()
+        throwPlayerSnowball()
       }
 
       const heroPos = hero.group.position
       const prevHeroX = heroPos.x
       const prevHeroZ = heroPos.z
-      const heroOnIcePre = heroPos.y < 0.3
-        && Math.hypot(heroPos.x - RINK_POS.x, heroPos.z - RINK_POS.z) < RINK_RADIUS
+      const heroOnIcePre = heroPos.y < 0.3 && isOnIce(heroPos.x, heroPos.z, world.iceZones)
       heroWish.set(0, 0, 0)
       let moving = false
       let speedNorm = 0
@@ -1256,10 +1367,22 @@ export default function ThreeScene() {
         refreshHud()
       }
       {
-        const next = pushedBall ? 'release' : nearestPushableBall() ? 'grab' : null
+        const pushable = pushedBall ? null : nearestPushableBall()
+        const next = pushedBall ? 'release' : pushable ? 'grab' : null
         if (next !== lastSnowPrompt) {
           lastSnowPrompt = next
           setSnowPrompt(next)
+        }
+        // Yaqin atrofdagi o'zaro ta'sir nuqtasi (qo'ng'iroq, baliq, mushuk, karusel)
+        let spot: InteractSpot | null = null
+        if (!carrying && !eating && !pushedBall && !pushable) {
+          spot = nearestInteraction(heroPos.x, heroPos.z, interactSpots)
+        }
+        interactKind = spot ? spot.kind : null
+        const label = spot ? spot.label : null
+        if (label !== lastInteractLabel) {
+          lastInteractLabel = label
+          setInteractLabel(label)
         }
       }
 
@@ -1272,8 +1395,8 @@ export default function ThreeScene() {
       }
       carSpeed = THREE.MathUtils.lerp(carSpeed, carTargetSpeed, 1 - Math.exp(-dt * 2.5))
       carX += carDir * carSpeed * dt
-      if (carX > 30) { carX = 30; carDir = -1 }
-      if (carX < -30) { carX = -30; carDir = 1 }
+      if (carX > 80) { carX = 80; carDir = -1 }
+      if (carX < -80) { carX = -80; carDir = 1 }
       // Yo'lak (lane): yo'nalishga qarab qarama-qarshi qatnov chizig'i (burilishda silliq o'tadi)
       carZ += ((carDir > 0 ? ROAD_Z + 0.82 : ROAD_Z - 0.82) - carZ) * Math.min(1, dt * 1.8)
       car.group.position.set(carX, Math.sin(t * 9) * 0.015, carZ)
@@ -1328,10 +1451,31 @@ export default function ThreeScene() {
       snowMaiden.head.rotation.z = 0.1 + Math.sin(t * 1.3) * 0.05
         + (t < snowCheerUntil ? Math.sin(t * 9) * 0.07 : 0)
 
-      // ---------- Karusel, it chang'isi, mushuk ----------
-      world.carousel.spinner.rotation.y = t * 0.35
+      // ---------- Qo'ng'iroq, karusel, it chang'isi, mushuk, baliq ----------
+      if (t < bellSwingUntil) {
+        const rem = bellSwingUntil - t
+        world.bell.swing.rotation.z = Math.sin(rem * 13) * Math.exp(-rem * 1.6) * 0.55
+      } else if (world.bell.swing.rotation.z !== 0) {
+        world.bell.swing.rotation.z = 0
+      }
+      carouselBoost += ((t < carouselBoostUntil ? 1 : 0) - carouselBoost) * Math.min(1, dt * 2.5)
+      carouselAngle += dt * (0.35 + carouselBoost * 1.25)
+      world.carousel.spinner.rotation.y = carouselAngle
       for (const h of world.carousel.horses) {
-        h.group.position.y = h.baseY + Math.sin(t * 2.2 + h.phase) * 0.16
+        h.group.position.y = h.baseY + Math.sin(t * (2.2 + carouselBoost * 2.6) + h.phase) * 0.16
+      }
+      if (fishAnimT >= 0) {
+        fishAnimT += dt / 0.95
+        if (fishAnimT >= 1) {
+          fishAnimT = -1
+          fishRig.group.visible = false
+        } else {
+          const a = fishAnimT
+          fishRig.group.position.set(fishFrom.x, 0.08 + Math.sin(a * Math.PI) * 1.5, fishFrom.z)
+          fishRig.group.rotation.z = a * Math.PI * 2
+          fishRig.group.rotation.y = 0.6
+          fishRig.tail.rotation.y = Math.sin(t * 24) * 0.6
+        }
       }
       const dogAngle = t * 0.32
       world.dogTeam.group.position.set(
@@ -1347,16 +1491,17 @@ export default function ThreeScene() {
       dogLegs[2]!.rotation.z = -dogPhase
       world.dogTeam.dog.head.position.y = world.dogTeam.dog.headBaseY + Math.sin(t * 7) * 0.03
       world.dogTeam.dog.tail.rotation.y = Math.sin(t * 6) * 0.4
-      world.cat.tail.rotation.y = Math.sin(t * 2.4) * 0.5
-      world.cat.head.rotation.y = Math.sin(t * 0.7) * 0.4
+      const catPurr = t < catPurrUntil
+      world.cat.tail.rotation.y = Math.sin(t * (catPurr ? 9 : 2.4)) * (catPurr ? 0.85 : 0.5)
+      world.cat.head.rotation.y = Math.sin(t * (catPurr ? 5.5 : 0.7)) * (catPurr ? 0.55 : 0.4)
 
       // ---------- Elflar: butun shahar bo'ylab yugurish + quvlashmachoq + qor otish ----------
       // Bir-biriga va Qorboboga qor otadi; Qorbobo yaqinlashsa — otib qochadi (fleeHeroUntil).
       {
         const pickRoamSpot = (elf: ElfState) => {
           for (let tries = 0; tries < 12; tries++) {
-            const x = range(elfRng, -54, 54)
-            const z = range(elfRng, -32, 26)
+            const x = range(elfRng, PLAY_BOUNDS.minX + 6, PLAY_BOUNDS.maxX - 6)
+            const z = range(elfRng, PLAY_BOUNDS.minZ + 8, PLAY_BOUNDS.maxZ - 5)
             if (!world.colliders.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 0.9)) {
               elf.waypoint.set(x, 0, z)
               return
@@ -1371,8 +1516,7 @@ export default function ThreeScene() {
           const pos = elf.rig.group.position
           const prevElfX = pos.x
           const prevElfZ = pos.z
-          const distC = Math.hypot(pos.x - RINK_POS.x, pos.z - RINK_POS.z)
-          const onIce = distC < RINK_RADIUS
+          const onIce = isOnIce(pos.x, pos.z, world.iceZones)
           const heroDx = pos.x - heroPos.x
           const heroDz = pos.z - heroPos.z
           const heroDist = Math.hypot(heroDx, heroDz)
@@ -1593,6 +1737,11 @@ export default function ThreeScene() {
           heroHitUntil = 0
           refreshHud()
         }
+        if (noticeUntil > 0 && t >= noticeUntil) {
+          noticeUntil = -1
+          noticeText = ''
+          refreshHud()
+        }
       }
 
       // ---------- O'yinchi qor sharlari ----------
@@ -1722,6 +1871,16 @@ export default function ThreeScene() {
         ), pick(rng, FIREWORK_COLORS))
       }
 
+      // Soya kamerasi qahramon yaqinida qoladi; 16 birlikdan uzoqlashganda markazni ko'chiradi
+      if (Math.hypot(heroPos.x - shadowCenter.x, heroPos.z - shadowCenter.z) > 16) {
+        shadowCenter.set(heroPos.x, 0, heroPos.z)
+        moonLight.target.position.copy(shadowCenter)
+        moonLight.position.set(
+          heroPos.x + SHADOW_LIGHT_OFFSET.x,
+          SHADOW_LIGHT_OFFSET.y,
+          heroPos.z + SHADOW_LIGHT_OFFSET.z,
+        )
+      }
       // Shadow xaritasi har 2-kadrda (30 Hz) — yarmi xarajat, ko'zga bilinmaydi
       if (frameNo++ % 2 === 0) renderer.shadowMap.needsUpdate = true
       renderer.render(scene, camera)
@@ -1785,6 +1944,11 @@ export default function ThreeScene() {
           <div className="hud-counter" aria-live="polite">
             Qor odam: {snowBuilt}/3
           </div>
+          {fishCaught > 0 && (
+            <div className="hud-counter" aria-live="polite">
+              Baliq: {fishCaught}
+            </div>
+          )}
           <div className="hud-counter hud-countdown" aria-label="Yangi yilga qolgan vaqt">
             {countdownText.startsWith('Bayram') ? countdownText : `Yangi yilga: ${countdownText}`}
           </div>
@@ -1833,6 +1997,12 @@ export default function ThreeScene() {
           {snowPrompt === 'grab' ? 'Qor sharini itarish — E ni bosib turing' : 'Qor sharini qo\'yib yuborish — E'}
         </div>
       )}
+      {interactLabel && !placePrompt && !snowPrompt && (
+        <div className="hud-prompt" role="status">
+          <span className="hud-prompt__key">E</span>
+          {interactLabel}
+        </div>
+      )}
 
       <p className="hud-hint" aria-live="polite">{hudText}</p>
 
@@ -1876,13 +2046,24 @@ export default function ThreeScene() {
             <button
               type="button"
               className="touch-btn"
-              aria-label="Sovg'ani qo'yib yuborish"
+              aria-label="Qor otish"
+              onPointerDown={(e) => {
+                e.preventDefault()
+                mobileRef.current.throwBall = true
+              }}
+            >
+              Otish
+            </button>
+            <button
+              type="button"
+              className="touch-btn"
+              aria-label={interactLabel && !placePrompt && !snowPrompt ? interactLabel : "Sovg'ani qo'yib yuborish"}
               onPointerDown={(e) => {
                 e.preventDefault()
                 mobileRef.current.drop = true
               }}
             >
-              Sovg'a
+              {interactLabel && !placePrompt && !snowPrompt ? 'Amal' : "Sovg'a"}
             </button>
           </div>
         </div>
