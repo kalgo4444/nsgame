@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { box, cachedCapsuleGeometry, cachedTorusGeometry, sphere, std, tubeBetween } from '../shared'
+import { box, cachedCapsuleGeometry, cachedTorusGeometry, mergeStaticScene, sphere, std, tubeBetween } from '../shared'
 import type { TextureSet } from '../textures'
 
 export interface ReindeerRig {
@@ -103,5 +103,9 @@ export function createReindeer(glowingNose: boolean, tex: TextureSet): ReindeerR
   tail.add(tailMesh)
   group.add(tail)
 
+  // Bosh ichidagi statik qismlar (bosh suyagi, tumshuq, ko'z, shoxlar) birlashadi; quloq pivotlari alohida qoladi
+  mergeStaticScene(head, ears)
+  // Tana/oyoqlar statik qismlari birlashadi; bosh (quloqlar bilan) va dum alohida qoladi
+  mergeStaticScene(group, [head, tail])
   return { group, head, ears, legs, tail, headBaseY: head.position.y }
 }

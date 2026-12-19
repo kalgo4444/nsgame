@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import {
   box, cachedCapsuleGeometry, cachedConeGeometry, cachedCylinderGeometry, cachedTorusGeometry,
-  createContactShadow, prismGeometry, sphere, std, tubeBetween,
+  createContactShadow, mergeStaticGroup, prismGeometry, sphere, std, tubeBetween,
 } from '../shared'
 import { SNOW_MAT } from '../materials'
 import type { TextureSet } from '../textures'
@@ -65,6 +65,7 @@ export function createSkiHill(tex: TextureSet): SkiRig {
     chair.add(box(0.07, 0.9, 0.07, poleMat, 0, -0.45, 0))
     chair.add(box(1.15, 0.08, 0.5, std(color, { roughness: 0.6 }), 0, -0.92, 0))
     chair.add(box(1.15, 0.55, 0.07, std(color, { roughness: 0.6 }), 0, -0.62, -0.24))
+    mergeStaticGroup(chair)
     group.add(chair)
     chairs.push({ group: chair, phase: i * Math.PI })
   })
@@ -90,6 +91,7 @@ export function createSkiHill(tex: TextureSet): SkiRig {
       g.add(box(0.07, 0.5, 0.07, suit, s * 0.13, 0.28, 0.02))
       g.add(box(0.08, 0.03, 0.85, std(0x3a2a1c, { roughness: 0.7 }), s * 0.13, 0.03, 0.12))
     }
+    mergeStaticGroup(g)
     g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z)
     g.position.copy(a)
     group.add(g)

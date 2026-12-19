@@ -43,6 +43,7 @@ export function createDog(tex: TextureSet, coatColor: number): DogRig {
     ear.rotation.x = s * 0.25
     head.add(ear)
   }
+  mergeStaticGroup(head)
   group.add(head)
 
   const legs: THREE.Group[] = []

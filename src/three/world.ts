@@ -1,8 +1,10 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
-  box, cachedCylinderGeometry, cachedOctahedronGeometry, cachedTorusGeometry, foliageColor,
-  freezeStatic, mergeStaticGroup, roughenGeometry, sphere, std,
+  box, cachedBoxGeometry, cachedCircleGeometry, cachedConeGeometry, cachedCylinderGeometry,
+  cachedIcosahedronGeometry, cachedOctahedronGeometry, cachedPlaneGeometry, cachedSphereGeometry,
+  cachedTorusGeometry, foliageColor, freezeStatic, mergeStaticGroup, mergeStaticScene,
+  roughenGeometry, sphere, std,
 } from './shared'
 import { createGingerbreadHouse } from './builders/house'
 import { createRoadLamps, createStreetLamp } from './builders/lamp'
@@ -23,14 +25,15 @@ import { createFrozenLake } from './builders/lake'
 import { createBell } from './builders/bell'
 import { createDog, createDogTeam } from './builders/dog'
 import { createReindeerPen } from './builders/reindeerPen'
+import { createFestiveStructures } from './builders/attractions'
 import { createAsphaltTexture, createSnowGroundTexture, getTextures, type TextureSet } from './textures'
 import { range, type Rng } from './rng'
 import { PLAY_BOUNDS, type CircleCollider, type IceZone } from './player'
 
 import {
-  BELL_POS, CAROUSEL_POS, CAT_POS, CROSS_XS, DELIVERY_CONFIG, HOUSE_SPOTS, LAKE_POS,
-  LAKE_RX, LAKE_RZ, LAMP_XS, NORTH_ROAD_Z, PINE_SPOTS, RINK_POS, RINK_RADIUS, ROAD_Z, SLEIGH_POS,
-  SNOWMAN_SITE, TREE_POS,
+  BELL_POS, CAROUSEL_POS, CASTLE_POS, CAT_POS, CLOCK_POS, CROSS_XS, DELIVERY_CONFIG, GLOBE_POS,
+  HOUSE_SPOTS, LAKE_POS, LAKE_RX, LAKE_RZ, LAMP_XS, NORTH_ROAD_Z, PINE_SPOTS, RINK_POS, RINK_RADIUS,
+  ROAD_Z, SELFIE_POS, SLEIGH_POS, SLIDE_POS, SNOWMAN_SITE, TARGET_POS, TREE_POS, WISH_POS, WRAP_POS,
   type DeliveryDoor, type HouseSpot, type PineSpot, type WorldRig,
 } from './worldData'
 
@@ -65,7 +68,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     bumpMap: tex.noiseBump, bumpScale: 0.3,
     roughness: 0.92,
   })
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(150, 64), groundMat)
+  const ground = new THREE.Mesh(cachedCircleGeometry(150, 64), groundMat)
   ground.rotation.x = -Math.PI / 2
   ground.userData.receiveOnly = true
   group.add(ground)
@@ -80,7 +83,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   })
   const dummy = new THREE.Object3D()
   const addRoad = (w: number, l: number, x: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), roadMat)
+    const m = new THREE.Mesh(cachedPlaneGeometry(w, l), roadMat)
     m.rotation.x = -Math.PI / 2
     m.position.set(x, 0.02, z)
     m.userData.receiveOnly = true
@@ -97,7 +100,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   // Trotuarlar (ko'tarilgan beton yo'laklar)
   const walkMat = std(0x9aa3ae, { roughness: 0.95 })
   const addWalk = (w: number, d: number, x: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), walkMat)
+    const m = new THREE.Mesh(cachedBoxGeometry(w, 0.08, d), walkMat)
     m.position.set(x, 0.04, z)
     m.userData.receiveOnly = true
     group.add(m)
@@ -112,7 +115,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   }
 
   // Markaziy chiziqlar (dashes) — Main sariq, kesishgan ko'chalar oq
-  const dashGeom = new THREE.BoxGeometry(1.3, 0.02, 0.13)
+  const dashGeom = cachedBoxGeometry(1.3, 0.02, 0.13)
   const dashMat = std(0xf2c14e, { roughness: 0.6, emissive: 0x8a6a14, emissiveIntensity: 0.35 })
   const dashCount = 70
   const dashes = new THREE.InstancedMesh(dashGeom, dashMat, dashCount)
@@ -146,14 +149,14 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
 
   // Shimoliy ko'cha chet chiziqlari
   for (const dz of [-2.05, 2.05]) {
-    const line = new THREE.Mesh(new THREE.BoxGeometry(210, 0.02, 0.13), whiteMat)
+    const line = new THREE.Mesh(cachedBoxGeometry(210, 0.02, 0.13), whiteMat)
     line.position.set(0, 0.032, NORTH_ROAD_Z + dz)
     line.userData.receiveOnly = true
     group.add(line)
   }
 
   // Piyodalar o'tish joylari (zebras) — Main da x=-24/0/24, North da x=±24
-  const zebraX = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.02, 0.55), whiteMat, 25)
+  const zebraX = new THREE.InstancedMesh(cachedBoxGeometry(2.4, 0.02, 0.55), whiteMat, 25)
   {
     let idx = 0
     const put = (x: number, z: number, rotY: number) => {
@@ -175,7 +178,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   group.add(zebraX)
 
   // Lyuklar (asfalt ustidagi dumaloq qopqoqlar)
-  const manholeGeom = new THREE.CylinderGeometry(0.45, 0.45, 0.025, 16)
+  const manholeGeom = cachedCylinderGeometry(0.45, 0.45, 0.025, 16)
   const manholes = new THREE.InstancedMesh(manholeGeom, std(0x3a4048, { roughness: 0.7, metalness: 0.4 }), 8)
   for (let i = 0; i < 8; i++) {
     dummy.position.set(range(rng, -40, 40), 0.03, ROAD_Z + range(rng, -1.6, 1.6))
@@ -189,7 +192,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   group.add(manholes)
 
   // Yo'l chetlaridagi qor bankalari — InstancedMesh
-  const bankGeom = new THREE.SphereGeometry(1, 12, 8)
+  const bankGeom = cachedSphereGeometry(1, 12, 8)
   const bankMat = std(0xf2f6fc, { roughness: 0.95 })
   const bankPositions: THREE.Vector3[] = []
   for (let x = -103; x <= 103; x += 2.1) {
@@ -222,13 +225,13 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   colliders.push({ x: TREE_POS.x, z: TREE_POS.z, r: 1.35 })
 
   // ----- To'xtab turgan chana (janubi-sharq chetroqda) + sovg'alar uyumi -----
-  const pad = new THREE.Mesh(new THREE.PlaneGeometry(13, 5.5), roadMat)
+  const pad = new THREE.Mesh(cachedPlaneGeometry(13, 5.5), roadMat)
   pad.rotation.x = -Math.PI / 2
   pad.position.set(40.5, 0.018, SLEIGH_POS.z)
   pad.userData.receiveOnly = true
   group.add(pad)
   for (const lx of [36, 39, 42, 45]) {
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 5.1), whiteMat)
+    const line = new THREE.Mesh(cachedBoxGeometry(0.12, 0.02, 5.1), whiteMat)
     line.position.set(lx, 0.03, SLEIGH_POS.z)
     line.userData.receiveOnly = true
     group.add(line)
@@ -277,10 +280,8 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     plate.group.rotation.y = spot.rotY
     group.add(plate.group)
     const marker = new THREE.Mesh(
-      new THREE.TorusGeometry(0.55, 0.05, 10, 36),
-      new THREE.MeshStandardMaterial({
-        color: 0xf2b134, emissive: 0xf2a21c, emissiveIntensity: 1.2, roughness: 0.35,
-      }),
+      cachedTorusGeometry(0.55, 0.05, 10, 36),
+      std(0xf2b134, { emissive: 0xf2a21c, emissiveIntensity: 1.2, roughness: 0.35 }),
     )
     marker.rotation.x = Math.PI / 2
     marker.position.set(dropPos.x, 0.06, dropPos.z)
@@ -546,7 +547,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
 
   // ----- Qor odam kvesti: itariladigan sharlar + build halqasi -----
   const siteRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.78, 0.06, 10, 36),
+    cachedTorusGeometry(0.78, 0.06, 10, 36),
     std(0x9fd4e8, { emissive: 0x3a7ca8, emissiveIntensity: 0.9, roughness: 0.4 }),
   )
   siteRing.rotation.x = Math.PI / 2
@@ -620,6 +621,11 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       for (const p of spots) colliders.push({ x: p.x, z: p.z, r: 0.3 })
     }
   }
+
+  // ----- Yangi yil inshootlari va interaktiv joylari -----
+  const festive = createFestiveStructures(tex, rng)
+  group.add(festive.group)
+  colliders.push(...festive.colliders)
 
   // ----- Yangi yil o'yinchoqlari: xarita bo'ylab tasodifiy joylarda (hammasi yorug'/emissive) -----
   const toyGlowPools: Array<{ x: number; z: number; sx: number; sz: number; color: number; dim: number }> = []
@@ -855,7 +861,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       rockSpots.push({ x: PLAY_BOUNDS.maxX + rockMargin + jitter(1.5), z: z + jitter(2.5) })
     }
     const rockMesh = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 0),
+      cachedIcosahedronGeometry(1, 0),
       std(0x8a939e, { roughness: 0.95 }),
       rockSpots.length,
     )
@@ -921,7 +927,18 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     for (const tp of toyGlowPools) {
       pools.push({ x: tp.x, y: 0.09, z: tp.z, sx: tp.sx, sz: tp.sz, rotY: 0, color: tp.color, dim: tp.dim })
     }
-    const poolGeom = new THREE.CircleGeometry(1, 24)
+    // Yangi inshootlar atrofidagi yorug'lik dog'lari
+    pools.push(
+      { x: CLOCK_POS.x, y: 0.09, z: CLOCK_POS.z, sx: 4.0, sz: 4.0, rotY: 0, color: 0xffd27a, dim: 0.34 },
+      { x: WISH_POS.x, y: 0.09, z: WISH_POS.z, sx: 3.6, sz: 2.2, rotY: 0.18, color: 0xffc66e, dim: 0.32 },
+      { x: WRAP_POS.x, y: 0.09, z: WRAP_POS.z, sx: 3.2, sz: 2.4, rotY: Math.PI - 0.2, color: 0xff9d8a, dim: 0.34 },
+      { x: GLOBE_POS.x, y: 0.09, z: GLOBE_POS.z, sx: 3.2, sz: 3.2, rotY: 0, color: 0x8fd0ff, dim: 0.36 },
+      { x: SELFIE_POS.x, y: 0.09, z: SELFIE_POS.z, sx: 4.2, sz: 2.6, rotY: 0, color: 0xffc66e, dim: 0.32 },
+      { x: TARGET_POS.x, y: 0.09, z: TARGET_POS.z, sx: 4.4, sz: 2.6, rotY: 0, color: 0xff8a7a, dim: 0.32 },
+      { x: SLIDE_POS.x, y: 0.09, z: SLIDE_POS.z, sx: 4.8, sz: 6.2, rotY: 0, color: 0x8fd8ff, dim: 0.32 },
+      { x: CASTLE_POS.x, y: 0.09, z: CASTLE_POS.z, sx: 6.4, sz: 5.6, rotY: 0, color: 0x8fc8ff, dim: 0.34 },
+    )
+    const poolGeom = cachedCircleGeometry(1, 24).clone()
     poolGeom.rotateX(-Math.PI / 2)
     const poolMat = new THREE.MeshBasicMaterial({
       map: tex.snowSprite, transparent: true, opacity: 0.3,
@@ -978,7 +995,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       }
     })
     const baubleMesh = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.09, 10, 8),
+      cachedSphereGeometry(0.09, 10, 8),
       std(0xffffff, { roughness: 0.22, metalness: 0.35 }),
       baubles.length,
     )
@@ -1101,7 +1118,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     }
 
     const bulbMesh = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.055, 8, 6),
+      cachedSphereGeometry(0.055, 8, 6),
       new THREE.MeshBasicMaterial(),
       bulbs.length,
     )
@@ -1131,7 +1148,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       return { x: ox + lx * c + lz * sn, z: oz - lx * sn + lz * c }
     }
     // Tom etagida muz kozlari (uchi pastga, uzunligi tasodifiy)
-    const iceGeom = new THREE.ConeGeometry(0.055, 0.4, 6)
+    const iceGeom = cachedConeGeometry(0.055, 0.4, 6).clone()
     iceGeom.rotateX(Math.PI)
     iceGeom.translate(0, -0.2, 0)
     const iceMesh = new THREE.InstancedMesh(
@@ -1207,7 +1224,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
       group.add(mesh)
     }
     // Buta: tepasi qor, tagi yashil — vertex ranglar bilan bitta geometriya
-    const bushGeom = new THREE.SphereGeometry(0.55, 10, 8)
+    const bushGeom = cachedSphereGeometry(0.55, 10, 8).clone()
     bushGeom.scale(1, 0.65, 1)
     {
       const green = new THREE.Color(0x24513a)
@@ -1236,7 +1253,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     })
     finishInstanced(bushMesh)
     // Novdalar (valashgan o'qish — geometriya yonboshga burilgan, instanceda faqat yaw)
-    const twigGeom = new THREE.CylinderGeometry(0.025, 0.045, 0.8, 5)
+    const twigGeom = cachedCylinderGeometry(0.025, 0.045, 0.8, 5).clone()
     twigGeom.rotateZ(Math.PI / 2)
     const twigMesh = new THREE.InstancedMesh(twigGeom, std(0x5a4230, { roughness: 0.95 }), 55)
     scatter.slice(50, 105).forEach((p, i) => {
@@ -1248,7 +1265,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     })
     finishInstanced(twigMesh)
     // Mayda toshlar
-    const pebbleMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std(0x8a939e, { roughness: 0.95 }), 55)
+    const pebbleMesh = new THREE.InstancedMesh(cachedIcosahedronGeometry(1, 0), std(0x8a939e, { roughness: 0.95 }), 55)
     scatter.slice(105, 160).forEach((p, i) => {
       const s = range(rng, 0.12, 0.4)
       dummy.position.set(p.x, s * 0.3, p.z)
@@ -1259,6 +1276,29 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
     })
     finishInstanced(pebbleMesh)
   }
+
+  // Butun dunyo statik meshlari material bo‘yicha birlashtiriladi (draw-call keskin kamayadi);
+  // harakatlanadigan/ko‘rinishi o‘zgaradigan guruhlar tegilmaydi.
+  const dynamicRoots: THREE.Object3D[] = [
+    tree.star,
+    ...gifts,
+    ...doors.flatMap((d) => [d.marker, d.cookie]),
+    ...sleigh.reindeer.map((r) => r.group),
+    carousel.spinner,
+    ...carousel.horses.map((h) => h.group),
+    dogTeam.group,
+    cat.group,
+    bell.swing,
+    ...snowBalls.map((b) => b.group),
+    snowmanAccessories,
+    ferris.wheel,
+    ...ferris.cabins,
+    ...ski.chairs.map((c) => c.group),
+    ...ski.skiers.map((s) => s.group),
+    ...pen.reindeer.map((r) => r.group),
+    ...festive.dynamicRoots,
+  ]
+  mergeStaticScene(group, dynamicRoots)
 
   // Statik dunyo muzlatiladi; harakatlanadiganlar (yulduz, sovg‘alar, bug‘ular) qayta yoqiladi
   freezeStatic(group)
@@ -1280,6 +1320,7 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   for (const ch of ski.chairs) ch.group.matrixAutoUpdate = true
   for (const sk of ski.skiers) sk.group.matrixAutoUpdate = true
   for (const r of pen.reindeer) r.group.traverse((o) => { o.matrixAutoUpdate = true })
+  for (const root of festive.dynamicRoots) root.traverse((o) => { o.matrixAutoUpdate = true })
 
   const iceZones: IceZone[] = [
     { x: RINK_POS.x, z: RINK_POS.z, rx: RINK_RADIUS, rz: RINK_RADIUS },
@@ -1289,6 +1330,6 @@ export function buildWorld(rng: Rng, seed: number, maxAnisotropy: number): World
   return {
     group, tree, gifts, colliders, smokeSources, sleigh, doors, trafficLights,
     carousel, dogTeam, cat, snowBalls, snowmanAccessories,
-    ferris, ski, penReindeer: pen.reindeer, bell, iceZones,
+    ferris, ski, penReindeer: pen.reindeer, bell, iceZones, festive,
   }
 }

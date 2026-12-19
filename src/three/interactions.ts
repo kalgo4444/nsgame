@@ -1,4 +1,6 @@
-export type InteractKind = 'bell' | 'fish' | 'cat' | 'carousel'
+export type InteractKind =
+  | 'bell' | 'fish' | 'cat' | 'carousel'
+  | 'wish' | 'wrap' | 'globe' | 'selfie' | 'target'
 
 export interface InteractSpot {
   kind: InteractKind

@@ -74,6 +74,7 @@ export function createSnowball(r: number, tex: TextureSet, start: THREE.Vector3,
     s.userData.noShadow = true
     rolling.add(s)
   }
+  mergeStaticGroup(rolling)
   group.add(rolling)
   const shadow = createContactShadow(r * 1.35, 0.4, tex.contactShadow)
   group.add(shadow)
@@ -113,6 +114,7 @@ export function createSnowmanAccessories(): THREE.Group {
   top.position.set(-0.02, 2.46, 0)
   top.rotation.z = -0.08
   g.add(brim, top, sphere(0.08, SNOW_MAT, -0.04, 2.64, 0, 10, 8))
+  mergeStaticGroup(g)
   return g
 }
 // ---------- Eshik oldidagi pechenye tarelkasi (do'mpan ustida) ----------
@@ -134,6 +136,7 @@ function cookieMesh(r: number): THREE.Group {
     s.userData.noShadow = true
     g.add(s)
   }
+  mergeStaticGroup(g)
   return g
 }
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import {
-  box, cachedCylinderGeometry, createContactShadow, createLightCone, sphere, std,
+  box, cachedCylinderGeometry, createContactShadow, createLightCone, mergeStaticScene, sphere, std,
 } from '../shared'
 import { GOLD } from '../materials'
 import type { TextureSet } from '../textures'
@@ -92,5 +92,8 @@ export function createTrain(tex: TextureSet): TrainRig {
     car.add(sh)
     cars.push(car)
   }
+  const wheelGroups = wheels.map((w) => w.group)
+  mergeStaticScene(loco, wheelGroups)
+  for (const car of cars) mergeStaticScene(car, wheelGroups)
   return { loco, cars, wheels }
 }

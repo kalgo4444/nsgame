@@ -1,12 +1,12 @@
 import * as THREE from 'three'
-import { box, cachedSphereGeometry, cachedTorusGeometry, std } from '../shared'
+import { box, cachedSphereGeometry, cachedTorusGeometry, mergeStaticGroup, std } from '../shared'
 import type { TextureSet } from '../textures'
 
 /** Sovg'a: quti + qopqoq, ikki yo'nalishda lenta, 2 halqali kamalak (bow). */
 export function createGift(color: number, ribbon: number, size: number, tex: TextureSet): THREE.Group {
   const group = new THREE.Group()
   const bodyMat = std(color, { map: tex.wrapping, roughness: 0.55 })
-  const lidMat = std(color, { map: tex.wrapping, roughness: 0.5 })
+  const lidMat = bodyMat
   const ribbonMat = std(ribbon, { roughness: 0.35, metalness: 0.25 })
 
   const body = box(size, size * 0.82, size, bodyMat, 0, size * 0.41, 0)
@@ -31,5 +31,7 @@ export function createGift(color: number, ribbon: number, size: number, tex: Tex
   knot.position.y = size * 1.04
   group.add(knot)
 
+  // Bir xil materialli qismlar (lenta + bant) bitta meshga birlashadi
+  mergeStaticGroup(group)
   return group
 }

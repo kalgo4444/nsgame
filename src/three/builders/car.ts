@@ -1,5 +1,8 @@
 import * as THREE from 'three'
-import { box, cachedCircleGeometry, cachedCylinderGeometry, createContactShadow, createLightCone, sphere, std } from '../shared'
+import {
+  box, cachedCircleGeometry, cachedCylinderGeometry, createContactShadow, createLightCone,
+  mergeStaticScene, sphere, std,
+} from '../shared'
 import { createGift } from './gift'
 import type { TextureSet } from '../textures'
 
@@ -109,5 +112,6 @@ export function createCar(tex: TextureSet): CarRig {
   shadow.position.y = 0.02
   group.add(shadow)
 
+  mergeStaticScene(group, wheels)
   return { group, wheels }
 }

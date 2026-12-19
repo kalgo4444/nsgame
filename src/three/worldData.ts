@@ -7,6 +7,7 @@ import type { SnowballRig } from './builders/snowman'
 import type { FerrisRig } from './builders/ferris'
 import type { SkiRig } from './builders/ski'
 import type { TrafficLightRig } from './builders/street'
+import type { FestiveRig } from './builders/attractions'
 import type { ReindeerRig } from './builders/reindeer'
 import type { BellRig } from './builders/bell'
 import type { CircleCollider, IceZone } from './player'
@@ -168,6 +169,15 @@ export const LAKE_RZ = 8
 export const BELL_POS = new THREE.Vector3(4.3, 0, -4.7)
 /** Skameykadagi mushuk (E — silash) */
 export const CAT_POS = new THREE.Vector3(-3.6, 0, -4.4)
+/** Yangi yil inshootlari va interaktiv joylari */
+export const CLOCK_POS = new THREE.Vector3(-66, 0, -8)
+export const WISH_POS = new THREE.Vector3(-60, 0, -4.5)
+export const WRAP_POS = new THREE.Vector3(-44, 0, 12.5)
+export const GLOBE_POS = new THREE.Vector3(12, 0, 18)
+export const SELFIE_POS = new THREE.Vector3(-60, 0, 11.5)
+export const TARGET_POS = new THREE.Vector3(-14, 0, -32)
+export const SLIDE_POS = new THREE.Vector3(58, 0, 25)
+export const CASTLE_POS = new THREE.Vector3(60, 0, -29)
 /** Ko'l muzidagi baliq teshiklari (E — baliq tutish); lake.ts dagi teshiklar bilan bir xil */
 export const FISH_HOLES: ReadonlyArray<{ x: number; z: number }> = [
   { x: LAKE_POS.x - 5.2, z: LAKE_POS.z + 1.4 },
@@ -222,4 +232,6 @@ export interface WorldRig {
   bell: BellRig
   /** Sirpanish zonalari: katok + muzlagan ko'l */
   iceZones: IceZone[]
+  /** Yangi yil inshootlari: soat minorasi, tilaklar devori, o'rash stansiyasi, qor globusi, selfi ramkasi, nishon, slayd, muz qal'a */
+  festive: FestiveRig
 }

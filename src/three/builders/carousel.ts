@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import {
   box, cachedCapsuleGeometry, cachedConeGeometry, cachedCylinderGeometry, cachedOctahedronGeometry,
-  createContactShadow, mergeStaticGroup, sphere, std,
+  createContactShadow, mergeStaticGroup, mergeStaticScene, sphere, std,
 } from '../shared'
 import { GOLD, SNOW_MAT, bulb } from '../materials'
 import type { TextureSet } from '../textures'
@@ -99,6 +99,10 @@ export function createCarousel(tex: TextureSet): CarouselRig {
     spinner.add(horse)
     horses.push({ group: horse, baseY: 1.05, phase: (i / 6) * Math.PI * 2 })
   }
+
+  // Spinner ichidagi statik qismlar (platforma, ustun, tom, lampochkalar, ustunlar) material bo'yicha birlashadi,
+  // otlar esa alohida (yuqoriga-pastga harakatlanadi) qoladi.
+  mergeStaticScene(spinner, horses.map((h) => h.group))
 
   const light = new THREE.PointLight(0xffd27a, 8, 11, 1.8)
   light.position.y = 2.5

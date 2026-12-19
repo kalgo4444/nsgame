@@ -36,7 +36,7 @@ function poolMaterial(tex: TextureSet): THREE.MeshBasicMaterial {
   return mat
 }
 
-export function createStreetLamp(tex: TextureSet, detail = false): THREE.Group {
+export function createStreetLamp(tex: TextureSet, detail = false, withHalo = true): THREE.Group {
   const group = new THREE.Group()
 
   const base = new THREE.Mesh(cachedCylinderGeometry(0.16, 0.22, 0.5, 12), POLE)
@@ -79,10 +79,12 @@ export function createStreetLamp(tex: TextureSet, detail = false): THREE.Group {
     group.add(light)
   }
 
-  const halo = new THREE.Sprite(haloMaterial(tex))
-  halo.position.set(0, 3.05, 0)
-  halo.scale.setScalar(2.5)
-  group.add(halo)
+  if (withHalo) {
+    const halo = new THREE.Sprite(haloMaterial(tex))
+    halo.position.set(0, 3.05, 0)
+    halo.scale.setScalar(2.5)
+    group.add(halo)
+  }
 
   const cone = createLightCone(3.0, 1.4, 0xffc98a, 0.18)
   cone.position.set(0, 2.95, 0)
@@ -108,10 +110,25 @@ export function createStreetLamp(tex: TextureSet, detail = false): THREE.Group {
  */
 export function createRoadLamps(tex: TextureSet, spots: ReadonlyArray<{ x: number; z: number }>): THREE.Group {
   const field = new THREE.Group()
-  for (const spot of spots) {
-    const lamp = createStreetLamp(tex, true)
+  // Barcha stolbali chiroqlar halosi bitta Points bulutida (yuzlab sprite o'rniga 1 draw-call)
+  const haloPositions = new Float32Array(spots.length * 3)
+  spots.forEach((spot, i) => {
+    const lamp = createStreetLamp(tex, true, false)
     lamp.position.set(spot.x, 0, spot.z)
     field.add(lamp)
+    haloPositions[i * 3] = spot.x
+    haloPositions[i * 3 + 1] = 3.05
+    haloPositions[i * 3 + 2] = spot.z
+  })
+  if (spots.length) {
+    const haloGeom = new THREE.BufferGeometry()
+    haloGeom.setAttribute('position', new THREE.BufferAttribute(haloPositions, 3))
+    const haloPoints = new THREE.Points(haloGeom, new THREE.PointsMaterial({
+      map: tex.snowSprite, color: 0xffd9a0, transparent: true, opacity: 0.55,
+      depthWrite: false, blending: THREE.AdditiveBlending, size: 2.5, sizeAttenuation: true,
+    }))
+    haloPoints.frustumCulled = false
+    field.add(haloPoints)
   }
   mergeStaticScene(field, [])
   return field

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import {
   box, cachedCylinderGeometry, cachedTorusGeometry,
-  createContactShadow, mergeStaticGroup, sphere, std, tubeBetween,
+  createContactShadow, mergeStaticGroup, mergeStaticScene, sphere, std, tubeBetween,
 } from '../shared'
 import { GOLD, SNOW_MAT, bulb } from '../materials'
 import type { TextureSet } from '../textures'
@@ -70,6 +70,8 @@ export function createFerrisWheel(tex: TextureSet): FerrisRig {
     wheel.add(cabin)
     cabins.push(cabin)
   }
+  // G'ildirak statik qismlari (halqalar, spitsalar, lampochkalar) birlashadi; kabinalar alohida qoladi
+  mergeStaticScene(wheel, cabins)
   group.add(wheel)
   group.add(createContactShadow(6.5, 0.35, tex.contactShadow))
   return { group, wheel, cabins }

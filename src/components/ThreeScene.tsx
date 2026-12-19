@@ -6,6 +6,7 @@ import { createCar } from '../three/builders/car'
 import { createCharacter, type CharacterRig } from '../three/builders/character'
 import { createCookieProp, type SnowballRig } from '../three/builders/snowman'
 import { createElf } from '../three/builders/elf'
+import { createAnimatedDecorations } from '../three/builders/decorations'
 import { createTrain } from '../three/builders/train'
 import { createFish } from '../three/builders/lake'
 import { updateGarlandGlow } from '../three/materials'
@@ -13,6 +14,7 @@ import {
   buildWorld, BELL_POS, CAROUSEL_POS, CAT_POS, CROSS_XS, FISH_HOLES, NORTH_ROAD_Z, RINK_POS,
   RINK_RADIUS, ROAD_Z, SLEIGH_POS, SNOWMAN_SITE, TREE_POS,
 } from '../three/world'
+import { GLOBE_POS, SELFIE_POS, TARGET_POS, WISH_POS, WRAP_POS } from '../three/worldData'
 import { nearestInteraction, type InteractKind, type InteractSpot } from '../three/interactions'
 import {
   createBreathPuffs, createFootprints, createShootingStars,
@@ -27,7 +29,7 @@ import {
 } from '../three/player'
 import { createRng, pick, range, seedFromUrl } from '../three/rng'
 import { getTextures } from '../three/textures'
-import { disposeObject } from '../three/shared'
+import { cachedSphereGeometry, disposeObject, std } from '../three/shared'
 import './ThreeScene.css'
 
 type CameraMode = 'third' | 'first'
@@ -85,11 +87,11 @@ interface SceneCallbacks {
 // Sifat tugmasi yo'q: boshlang'ich sifat o'rtacha-yuqori, FPS tushsa pixel-ratio avtomatik pasayadi (pastda).
 // Post-processing yo'q — chiroq/garland yorug'ligi halo sprite + emissive bilan beriladi (arzon).
 const PIXEL_RATIO_CAP = 1.75
-const SHADOW_MAP_SIZE = 2048
+const SHADOW_MAP_SIZE = 1024
 const SNOW_SMALL = 1300
 const SNOW_LARGE = 220
 /** Shu radiusdan kichik meshlar soya tashlamaydi (shadow xaritada soyasi ko'rinmaydi). */
-const SHADOW_MIN_RADIUS = 0.3
+const SHADOW_MIN_RADIUS = 0.45
 /** FPS tushsa — pixel-ratio shuni ko'paytiradi (faqat pastga, qotishlar bo'lmasligi uchun). */
 const PERF_SCALES = [1, 0.85, 0.7, 0.55] as const
 
@@ -232,12 +234,13 @@ export default function ThreeScene() {
     moonLight.position.copy(SHADOW_LIGHT_OFFSET)
     moonLight.castShadow = true
     moonLight.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE)
-    moonLight.shadow.camera.left = -50
-    moonLight.shadow.camera.right = 50
-    moonLight.shadow.camera.top = 50
-    moonLight.shadow.camera.bottom = -50
+    moonLight.shadow.camera.left = -36
+    moonLight.shadow.camera.right = 36
+    moonLight.shadow.camera.top = 36
+    moonLight.shadow.camera.bottom = -36
     moonLight.shadow.camera.near = 1
-    moonLight.shadow.camera.far = 120
+    moonLight.shadow.camera.far = 110
+    moonLight.shadow.camera.updateProjectionMatrix()
     moonLight.shadow.bias = -0.0004
     moonLight.shadow.normalBias = 0.03
     scene.add(moonLight)
@@ -249,6 +252,9 @@ export default function ThreeScene() {
     const world = buildWorld(rng, seed, Math.min(renderer.capabilities.getMaxAnisotropy(), 8))
     scene.add(world.group)
     scene.add(createMoon(moonDir, tex))
+    // Animatsiyali bezaklar: qor parchalari, fonarlar, projektor nurlari, archa atrofidagi chiroqlar
+    const decorations = createAnimatedDecorations(tex, createRng(seed + 3131))
+    scene.add(decorations.group)
 
     const car = createCar(tex)
     scene.add(car.group)
@@ -302,6 +308,11 @@ export default function ThreeScene() {
       ...FISH_HOLES.map((hole): InteractSpot => ({
         kind: 'fish', label: 'Baliq tutish', x: hole.x, z: hole.z, r: 1.7,
       })),
+      { kind: 'wish', label: 'Tilak yozish', x: WISH_POS.x, z: WISH_POS.z, r: 3.3 },
+      { kind: 'wrap', label: "Sovg'ani o'rash", x: WRAP_POS.x, z: WRAP_POS.z, r: 3.0 },
+      { kind: 'globe', label: 'Qor globusini silkitish', x: GLOBE_POS.x, z: GLOBE_POS.z, r: 2.8 },
+      { kind: 'selfie', label: 'Selfi tushish', x: SELFIE_POS.x, z: SELFIE_POS.z, r: 3.0 },
+      { kind: 'target', label: 'Nishonga qor otish', x: TARGET_POS.x, z: TARGET_POS.z, r: 3.5 },
     ]
     // Sakrab chiqadigan baliq (baliq tutilganda ko'rinadi)
     const fishRig = createFish()
@@ -343,11 +354,11 @@ export default function ThreeScene() {
         spinAmt: 13,
       })
     })
+    const snowballMat = std(0xffffff, { roughness: 0.9 })
+    const snowballGeom = cachedSphereGeometry(0.1, 10, 8)
+    const playerBallGeom = cachedSphereGeometry(0.11, 10, 8)
     const snowballs: SnowballProj[] = Array.from({ length: 12 }, () => {
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.1, 10, 8),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
-      )
+      const mesh = new THREE.Mesh(snowballGeom, snowballMat)
       mesh.visible = false
       mesh.userData.noShadow = true
       scene.add(mesh)
@@ -358,10 +369,7 @@ export default function ThreeScene() {
     })
     // O'yinchi (Qorbobo) otadigan qor sharlari
     const playerBalls: SnowballProj[] = Array.from({ length: 5 }, () => {
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.11, 10, 8),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
-      )
+      const mesh = new THREE.Mesh(playerBallGeom, snowballMat)
       mesh.visible = false
       mesh.userData.noShadow = true
       scene.add(mesh)
@@ -409,13 +417,56 @@ export default function ThreeScene() {
       mesh.castShadow = radius >= SHADOW_MIN_RADIUS
     })
 
-    // Ko'cha chiroqlari (nozik miltillash uchun; 'detail' sifatida o'chirilgan shimoliy chiroqlar ham shu yerda, ularga ta'sir qilmaydi)
+    // Ko'cha chiroqlari: faqat qahramonga eng yaqin 2 tasi yoqiladi (qolganlari o'chirilgan —
+    // nur soni kamayadi, lekin doimiy 2 ta bo'lgani uchun shader qayta kompilyatsiya bo'lmaydi).
+    scene.updateMatrixWorld(true)
     const lampLights: THREE.PointLight[] = []
+    const lampPositions: THREE.Vector3[] = []
     scene.traverse((o) => {
       if ((o as THREE.PointLight).isPointLight && o.userData.lampFlicker === true) {
-        lampLights.push(o as THREE.PointLight)
+        const light = o as THREE.PointLight
+        lampLights.push(light)
+        lampPositions.push(light.getWorldPosition(new THREE.Vector3()))
       }
     })
+    const LAMP_LIGHT_COUNT = Math.min(2, lampLights.length)
+    let lampCullTimer = 0
+    const updateLampLights = () => {
+      if (lampLights.length <= LAMP_LIGHT_COUNT) {
+        for (const light of lampLights) light.visible = true
+        return
+      }
+      const nearest: number[] = []
+      for (let i = 0; i < lampLights.length; i++) {
+        const p = lampPositions[i]!
+        const d = (p.x - hero.group.position.x) ** 2 + (p.z - hero.group.position.z) ** 2
+        if (nearest.length < LAMP_LIGHT_COUNT) {
+          nearest.push(i)
+          nearest.sort((a, b) => {
+            const pa = lampPositions[a]!
+            const pb = lampPositions[b]!
+            return ((pa.x - hero.group.position.x) ** 2 + (pa.z - hero.group.position.z) ** 2)
+              - ((pb.x - hero.group.position.x) ** 2 + (pb.z - hero.group.position.z) ** 2)
+          })
+        } else {
+          const worst = nearest[nearest.length - 1]!
+          const pw = lampPositions[worst]!
+          const wd = (pw.x - hero.group.position.x) ** 2 + (pw.z - hero.group.position.z) ** 2
+          if (d < wd) {
+            nearest[nearest.length - 1] = i
+            nearest.sort((a, b) => {
+              const pa = lampPositions[a]!
+              const pb = lampPositions[b]!
+              return ((pa.x - hero.group.position.x) ** 2 + (pa.z - hero.group.position.z) ** 2)
+                - ((pb.x - hero.group.position.x) ** 2 + (pb.z - hero.group.position.z) ** 2)
+            })
+          }
+        }
+      }
+      const active = new Set(nearest)
+      for (let i = 0; i < lampLights.length; i++) lampLights[i]!.visible = active.has(i)
+    }
+    updateLampLights()
 
     // ---------- Qor / tutun / tuman / fajerwerk ----------
     const snowRng = createRng(seed + 5000)
@@ -499,6 +550,7 @@ export default function ThreeScene() {
     let carouselBoostUntil = -1
     let carouselAngle = 0
     let carouselBoost = 0
+    let funCooldownUntil = 0
     let noticeText = ''
     let noticeUntil = -1
 
@@ -778,6 +830,40 @@ export default function ThreeScene() {
         audio.chime(587)
         fireworks.burst(tmpGift.set(CAROUSEL_POS.x, 3.4, CAROUSEL_POS.z), 0xf2b134)
         showNotice('Karusel tez aylandi!')
+      } else if (kind === 'wish') {
+        if (elapsed < funCooldownUntil) return
+        funCooldownUntil = elapsed + 0.7
+        world.festive.pulseWish()
+        audio.chime(784)
+        fireworks.burst(tmpGift.set(WISH_POS.x, 3.0, WISH_POS.z), 0xffd27a)
+        showNotice("Tilak yozildi — Yangi yil orzularingiz ushaladi!")
+      } else if (kind === 'wrap') {
+        if (elapsed < funCooldownUntil) return
+        funCooldownUntil = elapsed + 0.7
+        audio.chime(660)
+        fireworks.burst(tmpGift.set(WRAP_POS.x, 2.4, WRAP_POS.z), 0xff8a7a)
+        showNotice("Sovg'a chiroyli o'raldi!")
+      } else if (kind === 'globe') {
+        if (elapsed < funCooldownUntil) return
+        funCooldownUntil = elapsed + 0.7
+        world.festive.spinGlobe()
+        audio.chime(988)
+        fireworks.burst(tmpGift.set(GLOBE_POS.x, 2.4, GLOBE_POS.z), 0x8fd0ff)
+        showNotice("Qor globusi silkindidi — qor yog'adi!")
+      } else if (kind === 'selfie') {
+        if (elapsed < funCooldownUntil) return
+        funCooldownUntil = elapsed + 0.7
+        world.festive.pulseSelfie()
+        audio.chime(1174)
+        fireworks.burst(tmpGift.set(SELFIE_POS.x, 3.6, SELFIE_POS.z), 0xffe0a0)
+        showNotice('Selfi tayyor! Tabriklar!')
+      } else if (kind === 'target') {
+        if (elapsed < funCooldownUntil) return
+        funCooldownUntil = elapsed + 0.7
+        world.festive.flipTargets()
+        audio.chime(523)
+        fireworks.burst(tmpGift.set(TARGET_POS.x, 3.0, TARGET_POS.z), 0xff6b6b)
+        showNotice('Nishonga urildi — 3/3!')
       }
     }
 
@@ -957,9 +1043,17 @@ export default function ThreeScene() {
     const animate = () => {
       frameId = requestAnimationFrame(animate)
       timer.update()
+      if (document.hidden) return
       const dt = Math.min(timer.getDelta(), 0.05)
       const t = timer.getElapsed()
       elapsed = t
+
+      // Eng yaqin ko'cha chiroqlarini tanlash (yarim sekundda bir marta)
+      lampCullTimer -= dt
+      if (lampCullTimer <= 0) {
+        lampCullTimer = 0.5
+        updateLampLights()
+      }
 
       // Avtomatik degradatsiya: FPS past bo'lsa pixel-ratio faqat pastga tushadi
       perfFrames++
@@ -982,7 +1076,7 @@ export default function ThreeScene() {
       sky.material.uniforms.uTime!.value = t
       sky.material.uniforms.uDay!.value = dayFactor
       sky.material.uniforms.uAurora!.value =
-        (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.11 + Math.sin(t * 0.043) * 2))) * (1 - dayFactor)
+        (0.72 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.11 + Math.sin(t * 0.043) * 2))) * (1 - dayFactor)
       ;(scene.background as THREE.Color).lerpColors(NIGHT_BG, DAY_BG, dayFactor)
       const fog = scene.fog as THREE.FogExp2
       fog.color.lerpColors(NIGHT_FOG, DAY_FOG, dayFactor)
@@ -1347,8 +1441,14 @@ export default function ThreeScene() {
           }
         }
       }
-      const dockedBall = world.snowBalls.find((b) => !b.done
-        && Math.hypot(b.group.position.x - SNOWMAN_SITE.x, b.group.position.z - SNOWMAN_SITE.z) < 0.8)
+      let dockedBall: SnowballRig | null = null
+      for (const b of world.snowBalls) {
+        if (b.done) continue
+        if (Math.hypot(b.group.position.x - SNOWMAN_SITE.x, b.group.position.z - SNOWMAN_SITE.z) < 0.8) {
+          dockedBall = b
+          break
+        }
+      }
       if (dockedBall) {
         if (pushedBall === dockedBall) releaseSnowPush()
         dockedBall.done = true
@@ -1826,10 +1926,16 @@ export default function ThreeScene() {
       world.tree.garlandMats[0]!.emissiveIntensity = 0.7 + Math.pow(pulse, 1.5) * 2.4
       world.tree.garlandMats[1]!.emissiveIntensity = 0.7 + Math.pow(1 - pulse, 1.5) * 2.4
       updateGarlandGlow(t)
-      // Ko'cha chiroqlari nozik miltillashi (ikkita sekin sinus ko'paytmasi — tartibsiz yiltirash)
+      // Ko'cha chiroqlari nozik miltillashi (faqat yoqilgan 2 tasi)
       for (let i = 0; i < lampLights.length; i++) {
-        lampLights[i]!.intensity = 18 * (1 + 0.09 * Math.sin(t * 11 + i * 2.3) * Math.sin(t * 5.7 + i * 1.3))
+        const light = lampLights[i]!
+        if (!light.visible) continue
+        light.intensity = 18 * (1 + 0.09 * Math.sin(t * 11 + i * 2.3) * Math.sin(t * 5.7 + i * 1.3))
       }
+
+      // ---------- Yangi yil inshootlari va animatsiyali bezaklar ----------
+      world.festive.update(t, dt)
+      decorations.update(t, dayFactor)
 
       // ---------- Atmosfera ----------
       for (const layer of snowLayers) updateSnowLayer(layer, t, dt)
@@ -1871,8 +1977,8 @@ export default function ThreeScene() {
         ), pick(rng, FIREWORK_COLORS))
       }
 
-      // Soya kamerasi qahramon yaqinida qoladi; 16 birlikdan uzoqlashganda markazni ko'chiradi
-      if (Math.hypot(heroPos.x - shadowCenter.x, heroPos.z - shadowCenter.z) > 16) {
+      // Soya kamerasi qahramon yaqinida qoladi; 12 birlikdan uzoqlashganda markazni ko'chiradi
+      if (Math.hypot(heroPos.x - shadowCenter.x, heroPos.z - shadowCenter.z) > 12) {
         shadowCenter.set(heroPos.x, 0, heroPos.z)
         moonLight.target.position.copy(shadowCenter)
         moonLight.position.set(
@@ -1881,8 +1987,8 @@ export default function ThreeScene() {
           heroPos.z + SHADOW_LIGHT_OFFSET.z,
         )
       }
-      // Shadow xaritasi har 2-kadrda (30 Hz) — yarmi xarajat, ko'zga bilinmaydi
-      if (frameNo++ % 2 === 0) renderer.shadowMap.needsUpdate = true
+      // Shadow xaritasi har 3-kadrda (~20 Hz) yangilanadi — xarajat 3 barobar kamayadi
+      if (frameNo++ % 3 === 0) renderer.shadowMap.needsUpdate = true
       renderer.render(scene, camera)
     }
     animate()
